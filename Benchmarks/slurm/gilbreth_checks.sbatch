@@ -56,16 +56,25 @@ start_qwen() {
     export HF_HOME="${RCAC_SCRATCH:?}/s2cip-cache/huggingface"
     export S2CIP_INFERENCE_VENV="${S2CIP_INFERENCE_VENV:-$RCAC_SCRATCH/S2CIP-venvs/inference}"
     export VLLM_USE_FLASHINFER_SAMPLER=0 HF_HUB_OFFLINE=1
+    local port=8000
+    if [[ "$mode" == stage2 ]]; then
+        SAFEOR_QWEN_PORT="$("$SAFEOR_PYTHON" -c 'import socket; sock = socket.socket(); sock.bind(("127.0.0.1", 0)); print(sock.getsockname()[1]); sock.close()')" || {
+            echo "Could not choose a free localhost port for the Stage 2 Qwen server" >&2
+            return 1
+        }
+        export SAFEOR_QWEN_PORT
+        port="$SAFEOR_QWEN_PORT"
+    fi
     local revision=c202236235762e1c871ad0ccb60c8ee5ba337b9a
     local budget=${QWEN_STARTUP_SECONDS:-900}
     [[ "$budget" =~ ^[1-9][0-9]*$ ]] || { echo "Invalid QWEN_STARTUP_SECONDS"; return 64; }
     [[ -x "$S2CIP_INFERENCE_VENV/bin/vllm" ]] || { echo "vLLM executable missing"; return 1; }
-    if curl -sS --max-time 2 http://127.0.0.1:8000/v1/models >/dev/null 2>&1; then
-        echo "Port 8000 already has an HTTP listener"; return 1
+    if curl -sS --max-time 2 "http://127.0.0.1:$port/v1/models" >/dev/null 2>&1; then
+        echo "Port $port already has an HTTP listener"; return 1
     fi
-    echo "Qwen revision=$revision HF_HOME=$HF_HOME startup_timeout=${budget}s"
+    echo "Qwen revision=$revision port=$port HF_HOME=$HF_HOME startup_timeout=${budget}s"
     setsid "$S2CIP_INFERENCE_VENV/bin/vllm" serve Qwen/Qwen3.5-9B \
-        --revision "$revision" --host 127.0.0.1 --port 8000 --max-model-len "${QWEN_MAX_MODEL_LEN:-4096}" \
+        --revision "$revision" --host 127.0.0.1 --port "$port" --max-model-len "${QWEN_MAX_MODEL_LEN:-4096}" \
         > "$out/vllm.log" 2>&1 &
     server_pid=$!
     local deadline=$((SECONDS + budget)) ready=0
@@ -73,7 +82,7 @@ start_qwen() {
         if ! kill -0 "$server_pid" 2>/dev/null; then
             echo "vLLM exited during startup"; tail -n 60 "$out/vllm.log"; return 1
         fi
-        if curl -fsS --max-time 2 http://127.0.0.1:8000/v1/models \
+        if curl -fsS --max-time 2 "http://127.0.0.1:$port/v1/models" \
             > "$out/models.json" 2>/dev/null; then ready=1; break; fi
         sleep 3
     done
@@ -81,7 +90,7 @@ start_qwen() {
         echo "vLLM readiness timed out"; tail -n 60 "$out/vllm.log"; return 1
     fi
     curl --fail-with-body --silent --show-error --max-time 120 \
-        http://127.0.0.1:8000/v1/chat/completions \
+        "http://127.0.0.1:$port/v1/chat/completions" \
         -H 'Content-Type: application/json' \
         -d '{"model":"Qwen/Qwen3.5-9B","messages":[{"role":"user","content":"Return JSON with key ready and boolean true."}],"chat_template_kwargs":{"enable_thinking":false},"response_format":{"type":"json_object"},"max_tokens":64,"temperature":0}' \
         > "$out/startup-response.json" || return $?

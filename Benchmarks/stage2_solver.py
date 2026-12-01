@@ -1,6 +1,6 @@
 """Solver adapter for the causal rolling-horizon and LP comparison policies."""
 
-from pyomo.environ import Constraint, Objective, SolverFactory, TransformationFactory
+from pyomo.environ import Constraint, Objective, SolverFactory, TransformationFactory, value
 from pyomo.repn import generate_standard_repn
 import numpy as np
 
@@ -60,7 +60,6 @@ class Stage2Solver:
 
 def asu_lp_action(env, observation, solver):
     """Extract the relaxed mix; native ASU applies its normal dispatch rules."""
-    from pyomo.environ import value
     from algorithms.milp_agents.asu_agent import ASUMILPAgent
     from algorithms.milp_agents.base import solve_to_global_optimality
     from algorithms.optimization_agents.process_forecast_bridge import _asu_namespace
@@ -70,3 +69,56 @@ def asu_lp_action(env, observation, solver):
     model = oracle._build_model(data)
     solve_to_global_optimality(model, solver, tee=False, problem_class="ASU LP relaxation")
     return np.array([value(model.mix[v, 0]) for v in model.V], dtype=np.float32)
+
+
+def _encode_network_batches(batches, lower, upper):
+    from algorithms.milp_agents.network_common import _ACTIVE_TOL
+
+    action = np.full(batches.shape, -1.0, dtype=np.float32)
+    active = (batches > _ACTIVE_TOL) & (upper > lower)
+    action[active] = np.clip(
+        2.0 * (batches[active] - lower[active]) / (upper[active] - lower[active]) - 1.0,
+        -1.0, 1.0,
+    )
+    return action
+
+
+def resource_network_lp_action(family, env, observation, solver):
+    """Solve the public-window LP and repair its first action in native units."""
+    from algorithms.milp_agents.base import MILPOracleError, solve_to_global_optimality
+    from algorithms.milp_agents.network_common import (
+        _build_resource_model, _resource_data, _score_resource_plan,
+    )
+    from algorithms.optimization_agents.network_forecast_bridge import _resource_namespace
+
+    _, data = _resource_data(_resource_namespace(env.legacy_env, observation), family)
+    model, _ = _build_resource_model(data)
+    solve_to_global_optimality(model, solver, tee=False, problem_class=f"{family.upper()} LP relaxation")
+    relaxed_batches = np.array([value(model.batch[d, 0]) for d in model.D])
+    relaxed_starts = [float(value(model.start[d, 0])) for d in model.D]
+    lower, upper = np.asarray(data["min_batch"]), np.asarray(data["max_batch"])
+    raw = _encode_network_batches(relaxed_batches, lower, upper)
+
+    # Replay only the proposed action. Every positive batch takes a whole
+    # equipment unit in the native simulator. Re-encoding accepted batches
+    # avoids requesting starts that native sanitization would drop or shrink.
+    current_step = {**data, "horizon": 1}
+    _, _, projected = _score_resource_plan(current_step, raw[None, :])
+    action = _encode_network_batches(np.asarray(projected["physical_batch_plan"][0]), lower, upper)
+    _, cost, checked = _score_resource_plan(current_step, action[None, :])
+    fallback = None
+    if cost > 1e-5:
+        action.fill(-1.0)
+        _, cost, checked = _score_resource_plan(current_step, action[None, :])
+        fallback = "projected LP action would incur safety cost; used feasible idle action"
+        if cost > 1e-5:
+            raise MILPOracleError(f"{family.upper()} LP repair found no safe proposed or idle action")
+
+    solver.last_solve.update(
+        relaxed_objective=float(value(model.obj)),
+        relaxed_first_starts=relaxed_starts,
+        relaxed_first_batches=relaxed_batches.tolist(),
+        executable_first_batches=checked["physical_batch_plan"][0],
+        repair_fallback=fallback,
+    )
+    return action.reshape(data["action_shape"])

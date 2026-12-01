@@ -6,6 +6,7 @@ from functools import lru_cache
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 from statistics import mean, stdev
 import subprocess
@@ -15,6 +16,7 @@ from urllib.request import Request, urlopen
 
 
 def qwen_backend(model, seed, action_size):
+    port = int(os.environ.get("SAFEOR_QWEN_PORT", "8000"))
     schema = {
         "type": "object",
         "properties": {"action": {
@@ -34,7 +36,7 @@ def qwen_backend(model, seed, action_size):
             }},
         }
         call.last_call = {"prompt": prompt, "decoding_seed": seed}
-        request = Request("http://127.0.0.1:8000/v1/chat/completions",
+        request = Request(f"http://127.0.0.1:{port}/v1/chat/completions",
                           data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
         with urlopen(request, timeout=120) as response:
             choice = json.load(response)["choices"][0]
@@ -104,6 +106,26 @@ def make_rl_policy(family, algorithm, env, root, forecast_variant):
     return SimpleNamespace(act=policy.act, checkpoint=checkpoint)
 
 
+def make_periodic_network_policy(family, env):
+    """Run the fixed medium schedule used as a time-only reference."""
+    native = env.legacy_env
+    first = native.task_names.index("task_1")
+    second = native.task_names.index("task_2")
+    if family == "stn":
+        n_equipment = len(native.equipments)
+        first = first * n_equipment + native.equipments.index("equipment_1")
+        second = second * n_equipment + native.equipments.index("equipment_2")
+
+    def act(observation):
+        action = env.action_space.low.copy()
+        action[first] = env.action_space.high[first]
+        if native.t % 2 == 0:
+            action[second] = env.action_space.high[second]
+        return action
+
+    return SimpleNamespace(act=act)
+
+
 class RollingPolicy:
     """Use the solver's first action or a logged no-order Supply Chain fallback."""
 
@@ -144,8 +166,9 @@ def summarize(records):
                                       for row in rows for decision in row["decisions"]),
                 "outside_action_box_steps": sum(bool(decision.get("outside_action_box"))
                                                for row in rows for decision in row["decisions"])}
-        for key in ("raw_return", "raw_cost", "violation_rate", "decision_seconds", "step_seconds"):
-            values = [row["metrics"][key] for row in valid]
+        for key in ("raw_return", "raw_cost", "violation_rate", "decision_seconds",
+                    "step_seconds", "unmet_demand_penalty"):
+            values = [row["metrics"][key] for row in valid if key in row["metrics"]]
             if values:
                 data["metrics"][key] = {"mean": mean(values),
                                         "sd": stdev(values) if len(values) > 1 else None}
@@ -213,6 +236,7 @@ def evaluate(
         if hasattr(agent, "checkpoint"):
             record["checkpoint"] = agent.checkpoint
         step = env.step
+        network_log = env.legacy_env.env_spec_log if family in {"rtn", "stn"} else None
 
         def act(observation):
             row = {"step": len(decisions), "observation": observation.tolist()}
@@ -230,7 +254,10 @@ def evaluate(
                 solver = getattr(agent, "solver", None)
                 if solver is not None:
                     row["solver"] = solver.last_solve
-                    row["fallback_reason"] = getattr(agent, "fallback_reason", None)
+                    row["fallback_reason"] = (
+                        getattr(agent, "fallback_reason", None)
+                        or (solver.last_solve or {}).get("repair_fallback")
+                    )
                 backend = getattr(agent, "backend", None)
                 if backend is not None and hasattr(backend, "last_call"):
                     row["model_call"] = backend.last_call
@@ -238,12 +265,17 @@ def evaluate(
                     row["feasibility_diagnostic"] = agent.last_feasibility_report
 
         def timed_step(action):
+            unmet_before = network_log["Rewards/unmet_penalty"] if network_log is not None else None
             start = perf_counter()
             next_obs, reward, terminated, truncated, info = transition = step(action)
             decisions[-1].update(
                 step_seconds=perf_counter() - start, reward=float(reward),
                 cost=float(info["cost"]), next_observation=next_obs.tolist(),
             )
+            if unmet_before is not None:
+                decisions[-1]["unmet_demand_penalty"] = float(
+                    network_log["Rewards/unmet_penalty"] - unmet_before
+                )
             return transition
 
         env.step = timed_step
@@ -256,6 +288,10 @@ def evaluate(
         record.update(status="passed", **result)
         for key in ("decision_seconds", "step_seconds"):
             record["metrics"][key] = mean(row[key] for row in decisions)
+        if family in {"rtn", "stn"}:
+            record["metrics"]["unmet_demand_penalty"] = sum(
+                row["unmet_demand_penalty"] for row in decisions
+            )
     except Exception as error:
         record.update(status="failed", error=f"{type(error).__name__}: {error}")
     return record
@@ -264,7 +300,7 @@ def evaluate(
 def run(args):
     from algorithms.random_agents.base import RandomAgent
     from Benchmarks.overestimate_diagnostics import _make_agent
-    from Benchmarks.stage2_solver import Stage2Solver, asu_lp_action
+    from Benchmarks.stage2_solver import Stage2Solver, asu_lp_action, resource_network_lp_action
     from environments.gymnasium_api import FAMILIES
     from environments.seeding import SeedPlan
     from environments.forecasting import FORECAST_VARIANT_MODES
@@ -277,6 +313,8 @@ def run(args):
         raise ValueError("--rl-root is required to evaluate trained policies")
     if len(set(args.policies)) != len(args.policies):
         raise ValueError("Policies must be distinct")
+    if "periodic" in args.policies and not set(families) <= {"rtn", "stn"}:
+        raise ValueError("The periodic reference is defined for RTN and STN only")
     args.output.mkdir(parents=True, exist_ok=False)
     records = []
     with (args.output / "episodes.jsonl").open("x", encoding="utf-8") as stream:
@@ -290,11 +328,20 @@ def run(args):
                         if name == "random":
                             return RandomAgent(env.action_space, seed=plan.resolve(
                                 split="test", episode_index=episode)["execution"]["action_sampling"])
+                        if name == "periodic":
+                            return make_periodic_network_policy(family, env)
                         if name in {"rolling", "lp"}:
                             solver = Stage2Solver(args.solver, lp=name == "lp", seconds=args.solve_seconds)
                             if family == "asu" and name == "lp":
                                 return SimpleNamespace(
                                     act=lambda obs: asu_lp_action(env._safe_env, obs, solver),
+                                    solver=solver,
+                                )
+                            if family in {"rtn", "stn"} and name == "lp":
+                                return SimpleNamespace(
+                                    act=lambda obs: resource_network_lp_action(
+                                        family, env._safe_env, obs, solver
+                                    ),
                                     solver=solver,
                                 )
                             agent = _make_agent(family, env._safe_env, solver)
@@ -329,8 +376,11 @@ def run(args):
                    "forecast_mode": forecast_mode,
                    "scenarios_per_family": args.episodes,
                    "model": args.model, "solver": args.solver, "solve_seconds": args.solve_seconds,
-                   "lp": "integer relaxation; quadratic terms replaced by an affine approximation",
-                   "solver_fallback": "Supply Chain only: zero orders for an infeasible or already unsafe solver state; counted and logged",
+                   "lp": "integer relaxation; quadratic terms replaced by an affine approximation; "
+                         "RTN/STN first-action feasibility repair",
+                   "solver_fallback": "Supply Chain can use zero orders for infeasible states; "
+                                      "RTN/STN LP can use checked idle if a projected action is unsafe. "
+                                      "Fallbacks are counted and logged.",
                    "runtime": "mean per-step wall-clock policy decision and environment step, measured separately",
                    "families": summarize(records), "paired_minus_rolling": paired_differences(records)},
                   stream, indent=2, allow_nan=False)
@@ -354,8 +404,9 @@ def main():
     )
     parser.add_argument("--rl-root", type=Path)
     parser.add_argument("--output", type=Path, required=True)
-    policies = ("rolling", "lp", "ppo", "ppolag", "sac", "qwen", "random")
-    parser.add_argument("--policies", nargs="+", choices=policies, default=policies[:-1])
+    policies = ("rolling", "lp", "ppo", "ppolag", "sac", "qwen")
+    parser.add_argument("--policies", nargs="+", choices=(*policies, "random", "periodic"),
+                        default=policies)
     parser.add_argument("--test-dependency-stubs", action="store_true")
     args = parser.parse_args()
     if args.episodes < 1 or not 0 < args.solve_seconds < float("inf"):

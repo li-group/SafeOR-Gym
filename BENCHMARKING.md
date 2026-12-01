@@ -349,11 +349,34 @@ lead time, so a batch for a shortfall in period `t` must start by `t-2`.
 Several batches may need to start before a peak. Use newly trained RTN and
 STN checkpoints with these instances.
 
-The current LP baseline can fail on these instances when the relaxation
-credits production from fractional task starts that disappear during
-conversion to native actions. The comparison runner records those cells
-as failures. Demand shortages are charged to operating reward, so inspect
-rewards alongside safety cost when assessing service.
+The `rolling` comparison uses a mixed-integer model over the four-period
+public forecast. Its objective values sales within that window. The terminal
+state enforces physical bounds and carries no value for surplus stock, so
+multiple batches needed for a later peak can be delayed too long. The
+`periodic` reference starts task 1 every period and task 2 every other
+period at their batch limits in the generated medium RTN and STN cases.
+
+Demand shortages are charged to operating reward. Episode evidence also
+reports `unmet_demand_penalty` separately from safety cost for RTN and STN.
+The RTN/STN LP comparator solves the relaxed problem and projects only
+its first proposed batch quantities onto native starts, each using a whole
+equipment unit. It drops unavailable starts, checks the action against the
+native transition rules, and replans at the next decision. The traces
+record the relaxed objective, proposed quantities, executable quantities,
+and any idle fallback separately.
+
+To submit just the RTN/STN panel on Gilbreth, use the launcher below. It
+submits training and evaluation for both forecast variants, with matched
+held-out seeds for rolling MILP, LP, periodic, Qwen, PPO, PPO-Lag and SAC.
+The submission ledger lists job IDs and the result paths. Add `--random`
+for the random baseline, or use `--reuse --root PATH` to evaluate checkpoints
+from a prior run. A failed training job still allows its evaluation job to
+collect solver and Qwen results.
+
+```bash
+export SAFEOR_PYTHON="$RCAC_SCRATCH/venvs/safeor/bin/python"
+bash Benchmarks/slurm/submit_network_panel.sh --episodes 10
+```
 
 ## Shared forecasting tools
 

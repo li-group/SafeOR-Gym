@@ -25,6 +25,9 @@ def main():
         "decision_seconds": "Decision latency (s/step)",
         "step_seconds": "Simulator latency (s/step)",
     }
+    if any("unmet_demand_penalty" in policy["metrics"]
+           for family in runs.values() for policy in family.values()):
+        metrics["unmet_demand_penalty"] = "Episode unmet-demand penalty"
     for key, title in metrics.items():
         figure, axes = plt.subplots(3, 3, figsize=(14, 10), layout="constrained")
         for axis, (family, policies) in zip(axes.flat, runs.items()):
