@@ -341,6 +341,20 @@ train=$(sbatch --parsable Benchmarks/slurm/gilbreth_checks.sbatch stage2-train "
 sbatch --dependency="afterok:${train%%;*}" Benchmarks/slurm/gilbreth_checks.sbatch stage2 "$rl_root" all 10
 ```
 
+The medium RTN and STN generators start each finished product with 25–31.25
+units against 62.5 units of total demand. The first two peaks can shift one
+period with the demand seed, independently of the starting stock. Both
+forecast variants use the same realized peaks. Product 2 has a two-period
+lead time, so a batch for a shortfall in period `t` must start by `t-2`.
+Several batches may need to start before a peak. Use newly trained RTN and
+STN checkpoints with these instances.
+
+The current LP baseline can fail on these instances when the relaxation
+credits production from fractional task starts that disappear during
+conversion to native actions. The comparison runner records those cells
+as failures. Demand shortages are charged to operating reward, so inspect
+rewards alongside safety cost when assessing service.
+
 ## Shared forecasting tools
 
 `environments.forecast_tools` provides one model registry and one data contract

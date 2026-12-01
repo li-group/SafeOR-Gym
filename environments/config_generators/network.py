@@ -21,6 +21,11 @@ from .base import DIFFICULTIES, DifficultySpec, get_difficulty
 NETWORK_FAMILIES = ("supply_chain", "rtn", "stn")
 _PROCESS_DEMAND_CAPACITY_SHARE = 0.25
 _PROCESS_DEMAND_CAPACITY_SCALED_DIFFICULTIES = frozenset(("xxs", "xs", "s", "m"))
+_MEDIUM_PROCESS_PRODUCT_UTILIZATION = (0.10, 0.125)
+_MEDIUM_PROCESS_PEAK_PERIODS = (
+    (4, 7, 10),
+    (5, 8, 11),
+)
 
 
 def _rng(seed: Optional[int]) -> np.random.Generator:
@@ -136,6 +141,26 @@ def _period_dict(values: list[float]) -> Dict[str, float]:
     return {str(index + 1): float(value) for index, value in enumerate(values)}
 
 
+def _seeded_medium_process_demand_profile(
+    *,
+    seed: int,
+    product_index: int,
+    peak_shift: int,
+) -> list[float]:
+    """Create relative weights for seeded, staggered medium RTN/STN demand."""
+
+    weights = np.ones(DIFFICULTIES["m"].episode_horizon, dtype=float)
+    peak_periods = _MEDIUM_PROCESS_PEAK_PERIODS[product_index]
+    first, second, last = peak_periods
+    for period in (first + peak_shift, second + peak_shift, last):
+        weights[period] = 8.0
+    # A common seeded shift moves the first two peak dates together. Small
+    # bounded noise varies the profile while preserving the intended peaks.
+    jitter = _rng(seed).uniform(0.85, 1.15, size=len(weights))
+    profile = weights * jitter
+    return [float(value) for value in profile]
+
+
 def _scale_sizes(spec: DifficultySpec) -> tuple[int, int, int, int, int]:
     """Return (raws, intermediates, products, tasks, equipments)."""
 
@@ -192,13 +217,28 @@ def _process_common(
     all_inventory_bounds.update(intermediate_bounds)
     all_inventory_bounds.update(product_bounds)
     all_inventory = seeded_initial_inventory(all_inventory_bounds, seed=seed + 11)
+    medium_scenario = (
+        spec.name == "m"
+        and horizon == DIFFICULTIES["m"].episode_horizon
+        and products == len(_MEDIUM_PROCESS_PEAK_PERIODS)
+    )
+    medium_peak_shift = int(_rng(seed + 500).integers(0, 2)) if medium_scenario else 0
+    medium_product_inventory = (
+        seeded_initial_inventory(
+            product_bounds,
+            seed=seed + 12,
+            utilization=_MEDIUM_PROCESS_PRODUCT_UTILIZATION,
+        )
+        if medium_scenario
+        else {}
+    )
     for name, value in all_inventory.items():
         if name in raw_bounds:
             raw_bounds[name]["X0"] = value
         elif name in intermediate_bounds:
             intermediate_bounds[name]["X0"] = value
         else:
-            product_bounds[name]["X0"] = value
+            product_bounds[name]["X0"] = medium_product_inventory.get(name, value)
 
     tasks: Dict[str, Dict[str, Any]] = {}
     for index in range(tasks_count):
@@ -247,14 +287,21 @@ def _process_common(
 
     demand: Dict[str, Dict[str, float]] = {}
     for index, product in enumerate(product_names):
-        profile = seeded_profile(
-            horizon,
-            seed=seed + 100 + index,
-            mean=2.0 * scale + 0.2 * index,
-            std=0.15 * scale,
-            lower=0.0,
-            trend=0.25 * scale,
-        )
+        if medium_scenario:
+            profile = _seeded_medium_process_demand_profile(
+                seed=seed + 100 + index,
+                product_index=index,
+                peak_shift=medium_peak_shift,
+            )
+        else:
+            profile = seeded_profile(
+                horizon,
+                seed=seed + 100 + index,
+                mean=2.0 * scale + 0.2 * index,
+                std=0.15 * scale,
+                lower=0.0,
+                trend=0.25 * scale,
+            )
         if spec.name in _PROCESS_DEMAND_CAPACITY_SCALED_DIFFICULTIES and profile:
             product_data = product_bounds[product]
             available_capacity = max(
@@ -291,12 +338,11 @@ def _process_common(
             bias=forecast_bias,
         ),
     }
-    # RTN/STN demand is a negative inventory withdrawal. For xxs through m,
-    # cumulative demand is 25% of configured product capacity, independent of
-    # sampled X0. The seeded initial-stock range starts at 35% of capacity, so
-    # demand remains fully coverable without production and fixed external
-    # profiles survive inventory-only variants. Keep the historical scale for
-    # l and larger until their oracles are checked.
+    # RTN/STN demand is a negative inventory withdrawal. Canonical medium
+    # profiles retain the historical 25%-of-capacity total but pair it with
+    # lower finished-product X0 and staggered demand peaks, so replenishment
+    # must begin before the first shortage. Other difficulties keep their
+    # historical profile and stock ranges.
     return config
 
 

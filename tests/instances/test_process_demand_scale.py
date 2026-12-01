@@ -8,7 +8,6 @@ import numpy as np
 import pytest
 
 from conftest import load_environment_module
-from environments.config_generators import network
 from environments.config_generators.base import DIFFICULTIES
 from environments.config_generators.network import (
     generate_rtn_config,
@@ -16,6 +15,7 @@ from environments.config_generators.network import (
     generate_supply_chain_config,
     seeded_profile,
 )
+from environments.seeded_configs import generate_seeded_config
 
 
 SCALED_DIFFICULTIES = ("xxs", "xs", "s", "m")
@@ -62,8 +62,11 @@ def test_rtn_stn_demand_is_capacity_scaled_and_physical_data_matches(difficulty,
         assert all(float(value) <= 0.0 for value in rtn["demand"][product].values())
         assert withdrawal == pytest.approx(CAPACITY_SHARE * capacity)
 
-        # The minimum configured starting-stock utilization is 35%, so 25%
-        # of capacity remains feasible even when no process task is run.
+        if difficulty == "m":
+            assert product_data["X0"] < withdrawal
+            continue
+
+        # The smaller instances can still be served from starting stock.
         minimum_available_stock = MIN_INITIAL_UTILIZATION * capacity
         assert withdrawal < minimum_available_stock
 
@@ -84,19 +87,19 @@ def test_rtn_stn_demand_is_capacity_scaled_and_physical_data_matches(difficulty,
 
 @pytest.mark.parametrize("family", ["rtn", "stn"])
 @pytest.mark.parametrize("difficulty", SCALED_DIFFICULTIES)
-def test_external_demand_is_independent_of_sampled_initial_inventory(
-    monkeypatch, family, difficulty
-):
-    original = network.seeded_initial_inventory
-    generator = generate_rtn_config if family == "rtn" else generate_stn_config
-    variants = []
-
-    for utilization in ((0.35, 0.35), (0.65, 0.65)):
-        def fixed_inventory(bounds, seed=0, *, _utilization=utilization):
-            return original(bounds, seed=seed, utilization=_utilization)
-
-        monkeypatch.setattr(network, "seeded_initial_inventory", fixed_inventory)
-        variants.append(generator(difficulty, seed=19))
+def test_external_demand_is_independent_of_sampled_initial_inventory(family, difficulty):
+    variants = [
+        generate_seeded_config(
+            family, difficulty,
+            seeds={
+                "physical_world": {
+                    "initial_state": inventory_seed, "demand": 19, "prices": 20, "parameters": 21,
+                },
+                "information": {"forecast_error": 22},
+            },
+        )
+        for inventory_seed in (0, 71)
+    ]
 
     assert variants[0]["demand"] == variants[1]["demand"]
     assert any(
@@ -129,17 +132,20 @@ def test_forecast_mode_does_not_change_scaled_realized_demand(family):
     }
 
 
-def test_medium_demand_stays_below_minimum_stock_across_seed_sweep():
-    for seed in range(32):
-        for generator in (generate_rtn_config, generate_stn_config):
-            config = generator("m", seed=seed)
-            for product, product_data in config["products"].items():
-                capacity = float(product_data["Xmax"]) - float(product_data["Xmin"])
-                minimum_available_stock = MIN_INITIAL_UTILIZATION * capacity
-                assert _total_withdrawal(config, product) < minimum_available_stock
+@pytest.mark.parametrize("generator", (generate_rtn_config, generate_stn_config))
+def test_medium_inventory_covers_opening_demand_but_both_products_need_production(generator):
+    # Cross the initial inventory and demand draws as the seeded benchmark does.
+    configs = [generator("m", seed=seed) for seed in range(32)]
+    product_names = configs[0]["products"]
+    for product in product_names:
+        inventories = [config["products"][product]["X0"] for config in configs]
+        demands = [list(config["demand"][product].values()) for config in configs]
+        assert max(-sum(profile[:3]) for profile in demands) < min(inventories)
+        assert max(inventories) <= min(-sum(profile) for profile in demands) / 2
+        peak_periods = {tuple(sorted(np.argsort(profile)[:3])) for profile in demands}
+        assert len(peak_periods) > 1
 
 
-@pytest.mark.parametrize("difficulty", ["xxs", "m"])
 @pytest.mark.parametrize("seed", [0, 71])
 @pytest.mark.parametrize(
     ("directory", "class_name", "generator"),
@@ -149,10 +155,10 @@ def test_medium_demand_stays_below_minimum_stock_across_seed_sweep():
     ],
 )
 def test_no_action_serves_scaled_demand_without_production(
-    tmp_path, difficulty, seed, directory, class_name, generator
+    tmp_path, seed, directory, class_name, generator
 ):
-    config = generator(difficulty, seed=seed)
-    path = tmp_path / f"{class_name}_{difficulty}_{seed}.json"
+    config = generator("xxs", seed=seed)
+    path = tmp_path / f"{class_name}_xxs_{seed}.json"
     path.write_text(json.dumps(config), encoding="utf-8")
     env_type = getattr(load_environment_module(directory), class_name)
     env = env_type("generated-demand-handcheck", config_file=str(path), device="cpu")
@@ -193,6 +199,56 @@ def test_no_action_serves_scaled_demand_without_production(
         assert env.env_spec_log["Rewards/unmet_penalty"] == pytest.approx(0.0)
         for product, withdrawal in total_withdrawal.items():
             assert withdrawal / initial_inventory[product] >= CAPACITY_SHARE / 0.65
+    finally:
+        env.close()
+
+
+@pytest.mark.parametrize("family", ("rtn", "stn"))
+@pytest.mark.parametrize("seed", (0, 71))
+def test_medium_two_period_batch_must_start_before_shortage(family, seed):
+    from environments.gymnasium_api import make_gymnasium_env
+
+    generator = generate_rtn_config if family == "rtn" else generate_stn_config
+    config = generator("m", seed=seed)
+    product = "product_2"
+    demand = -np.array(list(config["demand"][product].values()))
+    initial_stock = config["products"][product]["X0"]
+    shortage_period = int(np.flatnonzero(np.cumsum(demand) > initial_stock)[0])
+
+    env = make_gymnasium_env(family, difficulty="m", seed=seed, forecast_mode="deterministic")
+    try:
+        native = env.legacy_env
+        task = config["tasks"]["task_2"]
+        lead = task["tau"] if family == "rtn" else task["p"][product]
+        assert lead == 2
+        assert lead <= shortage_period < len(demand) - lead
+        # The diagonal STN coordinates pair tasks 1 and 2 with units 1 and 2.
+        second_task = 1 if family == "rtn" else len(config["equipments"]) + 1
+
+        def unmet_demand(*, start_period):
+            env.reset(seed=seed)
+            initial_penalty = native.env_spec_log["Rewards/unmet_penalty"]
+            penalties = []
+            for period in range(len(demand)):
+                action = env.action_space.low.copy()
+                # Task 1 serves product 1 and keeps the intermediate stocked.
+                action[0] = env.action_space.high[0]
+                if period >= start_period and (period - start_period) % lead == 0:
+                    action[second_task] = env.action_space.high[second_task]
+                env.step(action)
+                penalties.append(native.env_spec_log["Rewards/unmet_penalty"] - initial_penalty)
+            return penalties
+
+        # A legal periodic batch schedule meets the entire episode's demand.
+        assert unmet_demand(start_period=0)[-1] == pytest.approx(0.0, abs=1e-6)
+        # Starting the same task once the shortfall becomes imminent misses
+        # that delivery despite seeing the exact demand at the decision.
+        late = unmet_demand(start_period=shortage_period)
+        shortfall = sum(demand[:shortage_period + 1]) - initial_stock
+        assert late[shortage_period - 1] == pytest.approx(0.0, abs=1e-6)
+        assert late[shortage_period] == pytest.approx(
+            1.5 * config["products"][product]["cost"] * shortfall, abs=1e-4
+        )
     finally:
         env.close()
 
