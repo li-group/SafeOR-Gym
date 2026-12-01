@@ -7,6 +7,7 @@ from typing import Any
 import torch
 
 from .batched_native import BatchedNativeEnv
+from .penalties import NETWORK_INVENTORY_ATOL
 
 
 class ProcessNetworkBatchedEnv(BatchedNativeEnv):
@@ -69,6 +70,15 @@ class ProcessNetworkBatchedEnv(BatchedNativeEnv):
         )
         self._product_cost = self.tensor(
             [native.prods_dict[name]["cost"] for name in self.products]
+        )
+        native_disposal_costs = getattr(native, "product_disposal_costs", {}) or {}
+        self.product_disposal_costs = {
+            product: float(native_disposal_costs.get(product, 0.0))
+            for product in self.products
+        }
+        self._has_disposal_cost = any(self.product_disposal_costs.values())
+        self._product_disposal_cost = self.tensor(
+            [self.product_disposal_costs[product] for product in self.products]
         )
         self._reactant_cost = self.tensor(
             [native.raws_dict[name]["cost"] for name in self.reactants]
@@ -221,6 +231,22 @@ class ProcessNetworkBatchedEnv(BatchedNativeEnv):
             & self._nonreactant_mask[None, :]
         )
 
+    def _snap_inventory_roundoff(self, inventory: torch.Tensor) -> torch.Tensor:
+        """Snap only tiny out-of-bound residues on nonreactant resources."""
+        below = self._nonreactant_mask[None, :] & (inventory < self._lower)
+        snap_below = below & (
+            (self._lower - inventory) <= NETWORK_INVENTORY_ATOL
+        )
+        above = self._nonreactant_mask[None, :] & (inventory > self._upper)
+        snap_above = above & (
+            (inventory - self._upper) <= NETWORK_INVENTORY_ATOL
+        )
+        return torch.where(
+            snap_below,
+            self._lower,
+            torch.where(snap_above, self._upper, inventory),
+        )
+
     def _arrival_cost(
         self,
         before: torch.Tensor,
@@ -283,7 +309,7 @@ class ProcessNetworkBatchedEnv(BatchedNativeEnv):
         ).to(self.dtype).sum(dim=1)
 
         consumed = torch.einsum("bd,dr->br", accepted, self._consumption)
-        before_arrival = self.inventory + consumed
+        before_arrival = self._snap_inventory_roundoff(self.inventory + consumed)
         initial_violations = self._violations(before_arrival)
         infeasible = initial_violations.any(dim=1)
         initial_cost = (
@@ -313,7 +339,9 @@ class ProcessNetworkBatchedEnv(BatchedNativeEnv):
                 per_delay[:, self._return_delays[decision], resource_index] += returned
 
         due_now = per_delay[:, 0]
-        inventory_for_reward = before_arrival + due_now
+        inventory_for_reward = self._snap_inventory_roundoff(
+            before_arrival + due_now
+        )
         due_now_cost, charged = self._arrival_cost(
             before_arrival, inventory_for_reward, charged
         )
@@ -354,9 +382,14 @@ class ProcessNetworkBatchedEnv(BatchedNativeEnv):
             due_next = self.pending_all[:, 0] + per_delay[:, 1]
         else:
             due_next = torch.zeros_like(inventory_after_reward)
-        after_next = inventory_after_reward + due_next
+        inventory_before_next_arrival = self._snap_inventory_roundoff(
+            inventory_after_reward
+        )
+        after_next = self._snap_inventory_roundoff(
+            inventory_before_next_arrival + due_next
+        )
         next_cost, charged = self._arrival_cost(
-            inventory_after_reward, after_next, charged
+            inventory_before_next_arrival, after_next, charged
         )
         cost = cost + next_cost
 
@@ -372,7 +405,7 @@ class ProcessNetworkBatchedEnv(BatchedNativeEnv):
                 ),
                 dim=1,
             )
-            self.pending_all = torch.cat(
+            pending_after = torch.cat(
                 (
                     self.pending_all[:, 1:],
                     torch.zeros(
@@ -384,8 +417,18 @@ class ProcessNetworkBatchedEnv(BatchedNativeEnv):
                 dim=1,
             ) + scheduled_future
         elif self.max_tau == 1:
-            self.pending_all = torch.zeros_like(self.pending_all)
+            pending_after = torch.zeros_like(self.pending_all)
+        else:
+            pending_after = self.pending_all
+        self.pending_all = pending_after
         self.inventory = after_next
+
+        if self._has_disposal_cost:
+            terminal = self.time == self.horizon - 1
+            on_hand = after_next.index_select(1, self._product_indices).clamp_min(0)
+            pending = pending_after.index_select(2, self._product_indices).clamp_min(0).sum(dim=1)
+            disposal_cost = ((on_hand + pending) * self._product_disposal_cost).sum(dim=1)
+            reward = reward - torch.where(terminal, disposal_cost, 0.0)
         cost = self.cost_coefficient * (
             cost + self.sanitization_cost_weight * sanitization
         )
@@ -415,6 +458,7 @@ class ProcessNetworkBatchedEnv(BatchedNativeEnv):
 
     def policy_view(self, index: int = 0) -> SimpleNamespace:
         view = self._base_policy_view(index)
+        view.product_disposal_costs = dict(self.product_disposal_costs)
         time_index = int(self.time[index].detach().cpu().item())
         view.t = time_index
         view.inventory = self.inventory[index].detach().cpu().numpy().copy()

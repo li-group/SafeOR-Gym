@@ -8,6 +8,10 @@ from typing import Any
 import numpy as np
 
 
+# Numerical feasibility tolerance in native RTN/STN inventory units.
+NETWORK_INVENTORY_ATOL = 1e-5
+
+
 _UNSET = object()
 
 

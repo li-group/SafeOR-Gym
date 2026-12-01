@@ -24,6 +24,9 @@ def _make_env(
     horizon=4,
     product_capacity=10.0,
     first_period_demand=0.0,
+    final_period_demand=0.0,
+    disposal_cost=None,
+    forecast_horizon=3,
     with_intermediate_input=False,
 ):
     directory, class_name, env_id = network
@@ -78,12 +81,16 @@ def _make_env(
         },
         "demand": {
             "product": {
-                str(period): first_period_demand if period == 1 else 0.0
+                str(period): first_period_demand if period == 1
+                else final_period_demand if period == horizon else 0.0
                 for period in range(1, horizon + 1)
             }
         },
         "utility_costs": {},
+        "forecast": {"mode": "deterministic", "forecast_horizon": forecast_horizon},
     }
+    if disposal_cost is not None:
+        config["products"]["product"]["disposal_cost"] = disposal_cost
     config_path = tmp_path / f"{class_name}-{tau}-{horizon}-{product_capacity}.json"
     config_path.write_text(json.dumps(config), encoding="utf-8")
 
@@ -226,6 +233,113 @@ def test_zero_delay_output_and_equipment_return_before_current_period_reward(net
     assert not pending.any()
     assert _scalar(terminated)
     assert not _scalar(truncated)
+
+
+@pytest.mark.parametrize("network", NETWORKS)
+@pytest.mark.parametrize("residue, expected_cost", [(5e-7, 0.0), (0.01, 1.0)])
+def test_action_boundary_distinguishes_roundoff_from_a_material_deficit(
+    tmp_path, network, residue, expected_cost,
+):
+    env = _make_env(tmp_path, network, with_intermediate_input=True)
+    env.reset(seed=5)
+    intermediate = env.resources.index("intermediate")
+    change = np.zeros_like(env.inventory)
+    change[intermediate] = -env.inventory[intermediate] - residue
+    env._compute_resource_change = lambda action: change.copy()
+    try:
+        env.step(_idle_action(env))
+        assert env.cost == pytest.approx(expected_cost)
+        assert env.inventory[intermediate] == pytest.approx(0.0)
+    finally:
+        env.close()
+
+
+@pytest.mark.parametrize("network", NETWORKS)
+def test_arrival_roundoff_does_not_charge_safety(tmp_path, network):
+    from environments.batched_native import make_batched_from_native
+
+    env = _make_env(tmp_path, network, tau=1, product_capacity=1.0 - 5e-7)
+    env.reset(seed=5)
+    batch = make_batched_from_native(env, family=network[2].split("-")[0], num_envs=2)
+    try:
+        action = _active_action(env)
+        env.step(action)
+        assert env.cost == 0.0
+        index = env.resources.index("product")
+        assert env.inventory[index] == env.upper_bounds[index]
+        _, _, _, _, info = batch.step(np.broadcast_to(action, (2, action.size)).copy())
+        np.testing.assert_array_equal(info["cost"].cpu().numpy(), [0.0] * 2)
+        np.testing.assert_array_equal(batch.inventory[:, index].cpu().numpy(), [env.upper_bounds[index]] * 2)
+    finally:
+        batch.close()
+        env.close()
+
+
+@pytest.mark.parametrize("network", NETWORKS)
+def test_inventory_roundoff_preserves_small_in_bounds_stock(tmp_path, network):
+    from environments.batched_native import make_batched_from_native
+
+    env = _make_env(tmp_path, network, tau=1)
+    env.reset(seed=5)
+    batch = make_batched_from_native(env, family=network[2].split("-")[0], num_envs=2)
+    try:
+        index = env.resources.index("product")
+        stock = np.float32(5e-6)
+        env.inventory[index] = stock
+        batch.inventory[:, index] = float(stock)
+        action = _idle_action(env)
+        env.step(action)
+        batch.step(np.broadcast_to(action, (2, action.size)).copy())
+        assert env.inventory[index] == stock
+        np.testing.assert_array_equal(batch.inventory[:, index].cpu().numpy(), [stock] * 2)
+    finally:
+        batch.close()
+        env.close()
+
+
+@pytest.mark.parametrize("network", NETWORKS)
+@pytest.mark.parametrize("tau", (1, 2))
+def test_disposal_bills_unsold_stock_and_future_batches_only_at_the_episode_end(
+    tmp_path, network, tau,
+):
+    from algorithms.milp_agents.network_common import _resource_data, _score_resource_plan
+    from algorithms.optimization_agents.network_forecast_bridge import _resource_namespace
+    from environments.batched_native import make_batched_from_native
+
+    env = _make_env(tmp_path, network, tau=tau, horizon=3, final_period_demand=-0.5,
+                    disposal_cost=0.25, forecast_horizon=1)
+    env.cost_coefficient = 3.0
+    observation, _ = env.reset(seed=5)
+    family = network[2].split("-")[0]
+    batch = make_batched_from_native(env, family=family, num_envs=2)
+    actions = np.array([_active_action(env), _idle_action(env), _active_action(env)])
+    try:
+        _, full_data = _resource_data(env, family)
+        reward, cost, _ = _score_resource_plan(full_data, actions)
+        assert reward == pytest.approx(0.125)
+        assert cost == 0.0
+
+        _, rolling_data = _resource_data(_resource_namespace(env, observation), family)
+        short_reward, _, _ = _score_resource_plan(rolling_data, actions[:1])
+        assert short_reward == 0.0
+
+        for action, expected in zip(actions, (0.0, 0.0, 0.125)):
+            _, reward, _, _, _ = env.step(action)
+            assert _scalar(reward) == pytest.approx(expected)
+            _, batch_reward, _, _, info = batch.step(np.broadcast_to(action, (2, action.size)).copy())
+            np.testing.assert_allclose(batch_reward.cpu().numpy(), [expected] * 2)
+            np.testing.assert_array_equal(info["cost"].cpu().numpy(), [0.0] * 2)
+        assert env.env_spec_log["Rewards/disposal_cost"] == pytest.approx(0.375)
+        assert env.cost == 0.0
+    finally:
+        batch.close()
+        env.close()
+
+
+@pytest.mark.parametrize("network", NETWORKS)
+def test_invalid_disposal_rate_fails_at_configuration_load(tmp_path, network):
+    with pytest.raises(ValueError, match="disposal_cost"):
+        _make_env(tmp_path, network, disposal_cost=-0.25)
 
 
 @pytest.mark.parametrize("network", NETWORKS)

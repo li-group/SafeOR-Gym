@@ -11,6 +11,11 @@ import torch
 
 from environments.exogenous import EpisodeExogenousData, episode_rng
 from environments.forecasting import ForecastConfig, ForecastModel
+from environments.network_inventory import (
+    parse_product_disposal_costs,
+    snap_network_inventory_roundoff,
+    terminal_product_disposal_cost,
+)
 from environments.penalties import penalty_threshold_from_config, threshold_violation
 import pyomo.environ as po
 from pyomo.opt import SolverFactory
@@ -191,6 +196,9 @@ class RTNEnv(gym.Env):
 
         self.logger.debug('---- Building environment ---- ')
         self.get_data()
+        if any(self.product_disposal_costs.values()):
+            self.env_spec_log['Rewards/disposal_cost'] = 0.0
+        self._terminal_disposal_charged = False
         self.penalty_threshold = (
             penalty_threshold_from_config(
                 self._penalty_threshold_config, explicit=threshold_override
@@ -236,6 +244,9 @@ class RTNEnv(gym.Env):
         # Create combined lists
         self.materials = self.reactants + self.intermediates + self.products
         self.resources = self.reactants + self.intermediates + self.products + self.equipments
+        self._reactant_resource_indices = tuple(
+            self.resources.index(resource) for resource in self.reactants
+        )
         self.pending_resources = self.intermediates + self.products + self.equipments
         self.pending_resource_indices = {r: i for i, r in enumerate(self.pending_resources)}
 
@@ -345,6 +356,7 @@ class RTNEnv(gym.Env):
         self.raws_dict = data_file['reactants']
         self.ints_dict = data_file['intermediates']
         self.prods_dict = data_file['products']
+        self.product_disposal_costs = parse_product_disposal_costs(self.prods_dict)
         self.equipment_dict = data_file['equipments']
         self.tasks_dict = data_file['tasks']
 
@@ -376,6 +388,7 @@ class RTNEnv(gym.Env):
         self.truncated = False
         self.cost = 0.0
         self.reward = 0.0
+        self._terminal_disposal_charged = False
         self._reset_seed = seed
         self._prepare_episode_exogenous()
 
@@ -847,6 +860,12 @@ class RTNEnv(gym.Env):
         if inventory is None:
             inventory = self.inventory
 
+        snap_network_inventory_roundoff(
+            inventory,
+            self.lower_bounds,
+            self.upper_bounds,
+            self._reactant_resource_indices,
+        )
         arrivals = self.delayed_production_queue.pop(self.t, [])
         if not arrivals:
             return 0.0
@@ -855,6 +874,12 @@ class RTNEnv(gym.Env):
         for res, amount in arrivals:
             res_idx = self.resources.index(res)
             inventory[res_idx] += amount
+        snap_network_inventory_roundoff(
+            inventory,
+            self.lower_bounds,
+            self.upper_bounds,
+            self._reactant_resource_indices,
+        )
 
         if charged_violations is None:
             charged_violations = np.zeros(len(self.resources), dtype=bool)
@@ -916,6 +941,26 @@ class RTNEnv(gym.Env):
                     self.delayed_production_queue[delivery_time].append((res, coeff * batch))
 
         return new_inventory
+
+    def _charge_terminal_disposal_cost(self) -> None:
+        """Deduct configured disposal costs for finished goods left at horizon."""
+
+        if (
+            self._terminal_disposal_charged
+            or 'Rewards/disposal_cost' not in self.env_spec_log
+        ):
+            return
+
+        disposal_cost = terminal_product_disposal_cost(
+            self.inventory,
+            self.resources,
+            self.product_disposal_costs,
+            self.delayed_production_queue,
+            self.T,
+        )
+        self.reward -= disposal_cost
+        self.env_spec_log['Rewards/disposal_cost'] += disposal_cost
+        self._terminal_disposal_charged = True
     
     def sanitize_action(self, raw_action: np.ndarray) -> np.ndarray:
         """
@@ -1053,6 +1098,12 @@ class RTNEnv(gym.Env):
         resource_change = self._compute_resource_change(sanitized_action)
         # Update inventory
         new_inventory += resource_change
+        snap_network_inventory_roundoff(
+            new_inventory,
+            self.lower_bounds,
+            self.upper_bounds,
+            self._reactant_resource_indices,
+        )
 
         # Feasibility checks.
         # Important as production from buffer might cause inv surplus
@@ -1108,6 +1159,8 @@ class RTNEnv(gym.Env):
         self.cost += next_arrival_cost
         state = self._update_state()
         terminated = self.t >= self.T
+        if terminated:
+            self._charge_terminal_disposal_cost()
         
         self.cost += self.sanitization_cost_weight * sanit_cost
         self.cost = self.cost_coefficient * self.cost

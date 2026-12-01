@@ -9,10 +9,13 @@ independent of observations and forecasts.
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Mapping
 from typing import Any
 
 import numpy as np
 import pyomo.environ as pyo
+
+from environments.penalties import NETWORK_INVENTORY_ATOL, validate_penalty_threshold
 
 from .base import (
     MILPCapabilities,
@@ -27,6 +30,55 @@ from .base import (
 
 _ACTIVE_TOL = 1e-3
 _ACTIVE_BATCH = 1.1e-3
+
+
+def _is_terminal_horizon(data: dict[str, Any], horizon: int | None = None) -> bool:
+    """Whether this particular planning window reaches the physical episode end."""
+
+    active_horizon = int(data["horizon"] if horizon is None else horizon)
+    episode_horizon = int(data.get("episode_horizon", int(data["time_index"]) + active_horizon))
+    return int(data["time_index"]) + active_horizon == episode_horizon
+
+
+def _product_disposal_costs(env: Any, products: list[str]) -> dict[str, float]:
+    """Copy and validate optional per-product terminal disposal rates."""
+
+    configured = getattr(env, "product_disposal_costs", None)
+    if configured is None:
+        product_data = getattr(env, "prods_dict", {})
+        configured = {
+            product: (product_data.get(product, {}) or {}).get("disposal_cost", 0.0)
+            for product in products
+        }
+    if not isinstance(configured, Mapping):
+        raise UnsupportedMILPOracleError("Product disposal costs must be a product-indexed mapping.")
+
+    costs: dict[str, float] = {}
+    for product in products:
+        try:
+            cost = validate_penalty_threshold(configured.get(product, 0.0))
+        except ValueError as error:
+            raise UnsupportedMILPOracleError(
+                f"Product disposal cost for {product!r} must be finite and nonnegative."
+            ) from error
+        costs[product] = cost
+    return costs
+
+
+def _snap_inventory_roundoff(inventory: dict[str, float], data: dict[str, Any]) -> None:
+    """Snap only nonreactant bound overshoots within the native inventory tolerance."""
+
+    reactants = set(data["reactants"])
+    for resource in data["resources"]:
+        if resource in reactants:
+            continue
+        value = float(inventory[resource])
+        lower = float(data["lower_bounds"][resource])
+        upper = float(data["upper_bounds"][resource])
+        if value < lower and lower - value <= NETWORK_INVENTORY_ATOL:
+            inventory[resource] = lower
+        elif value > upper and value - upper <= NETWORK_INVENTORY_ATOL:
+            inventory[resource] = upper
 
 
 def frozen_series_columns(env: Any, series_name: str) -> dict[Any, np.ndarray] | None:
@@ -221,10 +273,18 @@ def _resource_data(env: Any, family: str) -> tuple[OracleSnapshot, dict[str, Any
         for resource, quantity in deliveries:
             pending[int(absolute_time)][resource] += float(quantity)
 
+    episode_horizon = int(getattr(env, "episode_horizon", env.T))
+    if episode_horizon < time_index + horizon:
+        raise UnsupportedMILPOracleError(
+            f"{family.upper()} planning horizon extends beyond the physical episode horizon."
+        )
+    disposal_costs = _product_disposal_costs(env, products)
+
     data = {
         "family": family,
         "time_index": time_index,
         "horizon": horizon,
+        "episode_horizon": episode_horizon,
         "action_shape": action_shape,
         "resources": resources,
         "materials": materials,
@@ -246,6 +306,7 @@ def _resource_data(env: Any, family: str) -> tuple[OracleSnapshot, dict[str, Any
         "demand": demand,
         "utility_prices": utility_prices,
         "product_prices": {p: float(env.prods_dict[p]["cost"]) for p in products},
+        "product_disposal_costs": disposal_costs,
         "reactant_costs": {r: float(env.raws_dict[r]["cost"]) for r in reactants},
         "lower_bounds": lower,
         "upper_bounds": upper,
@@ -546,6 +607,7 @@ def _build_resource_model(data: dict[str, Any]) -> tuple[pyo.ConcreteModel, dict
     # by this plan).
     terminal_time = int(data["time_index"]) + horizon
     terminal_pending = data["pending_deliveries"].get(terminal_time, {})
+    terminal_inventory_by_resource = {}
     for resource in resources:
         if resource in reactants:
             continue
@@ -570,8 +632,39 @@ def _build_resource_model(data: dict[str, Any]) -> tuple[pyo.ConcreteModel, dict
         terminal_inventory = (
             m.inv_end[resource, horizon - 1] + sum(terminal_arrivals)
         )
+        terminal_inventory_by_resource[resource] = terminal_inventory
         m.Bounds.add(terminal_inventory >= float(data["lower_bounds"][resource]))
         m.Bounds.add(terminal_inventory <= float(data["upper_bounds"][resource]))
+
+    terminal_disposal = 0.0
+    if _is_terminal_horizon(data, horizon):
+        m.nonnegative_terminal_stock = pyo.Var(pyo.Any, domain=pyo.NonNegativeReals)
+        for product in data["products"]:
+            rate = float(data.get("product_disposal_costs", {}).get(product, 0.0))
+            if rate <= 0.0:
+                continue
+            future_pipeline = [
+                max(float(amount), 0.0)
+                for due_time, deliveries in data["pending_deliveries"].items()
+                if int(due_time) > terminal_time
+                for resource, amount in deliveries.items()
+                if resource == product
+            ]
+            future_pipeline.extend(
+                max(float(stoich[decision["task"]].get(product, 0.0)), 0.0) * m.batch[d, k]
+                for d, decision in enumerate(decisions)
+                for k in range(horizon)
+                if int(data["time_index"])
+                + k
+                + int(output_delays[decision["task"]].get(product, 0))
+                > terminal_time
+            )
+            on_hand = terminal_inventory_by_resource[product]
+            if data["lower_bounds"][product] < 0.0:
+                nonnegative_stock = m.nonnegative_terminal_stock[product]
+                m.Bounds.add(nonnegative_stock >= on_hand)
+                on_hand = nonnegative_stock
+            terminal_disposal += rate * (on_hand + sum(future_pipeline))
 
     utility_cost = 0.0
     for k in range(horizon):
@@ -613,8 +706,15 @@ def _build_resource_model(data: dict[str, Any]) -> tuple[pyo.ConcreteModel, dict
             else:
                 safety_cost += cost_scale * (m.candidate[d, k] - m.start[d, k])
 
-    reward_expression = revenue - unmet_penalty - utility_cost + reactant_credit
+    reward_expression = (
+        revenue
+        - unmet_penalty
+        - utility_cost
+        + reactant_credit
+        - terminal_disposal
+    )
     m.operating_reward = pyo.Expression(expr=reward_expression)
+    m.terminal_disposal_cost = pyo.Expression(expr=terminal_disposal)
     m.safety_cost = pyo.Expression(expr=safety_cost)
     m.obj = pyo.Objective(expr=m.operating_reward - m.safety_cost, sense=pyo.maximize)
     return m, {"decisions_by_task": decisions_by_task}
@@ -717,13 +817,15 @@ def _score_resource_plan(data: dict[str, Any], plan: np.ndarray) -> tuple[float,
                 coefficient = min(float(stoich[task].get(resource, 0.0)), 0.0)
                 new_inventory[resource] += coefficient * batch
 
+        _snap_inventory_roundoff(new_inventory, data)
+
         bad = []
         for resource in resources:
             if resource in reactants:
                 continue
             if (
-                new_inventory[resource] < data["lower_bounds"][resource] - 1e-7
-                or new_inventory[resource] > data["upper_bounds"][resource] + 1e-7
+                new_inventory[resource] < data["lower_bounds"][resource]
+                or new_inventory[resource] > data["upper_bounds"][resource]
             ):
                 bad.append(resource)
 
@@ -768,23 +870,25 @@ def _score_resource_plan(data: dict[str, Any], plan: np.ndarray) -> tuple[float,
         # check must not be charged a second time for the same transition.
         next_time = absolute_time + 1
         already_violating = set(bad)
+        _snap_inventory_roundoff(new_inventory, data)
         for resource in resources:
             if resource in reactants:
                 continue
             if (
-                new_inventory[resource] < data["lower_bounds"][resource] - 1e-7
-                or new_inventory[resource] > data["upper_bounds"][resource] + 1e-7
+                new_inventory[resource] < data["lower_bounds"][resource]
+                or new_inventory[resource] > data["upper_bounds"][resource]
             ):
                 already_violating.add(resource)
         for resource, amount in pending.pop(next_time, {}).items():
             new_inventory[resource] += amount
+        _snap_inventory_roundoff(new_inventory, data)
         newly_violating = []
         for resource in resources:
             if resource in reactants or resource in already_violating:
                 continue
             if (
-                new_inventory[resource] < data["lower_bounds"][resource] - 1e-7
-                or new_inventory[resource] > data["upper_bounds"][resource] + 1e-7
+                new_inventory[resource] < data["lower_bounds"][resource]
+                or new_inventory[resource] > data["upper_bounds"][resource]
             ):
                 newly_violating.append(resource)
         arrival_violation_count += float(len(newly_violating))
@@ -806,11 +910,31 @@ def _score_resource_plan(data: dict[str, Any], plan: np.ndarray) -> tuple[float,
         reactant_total += step_reactant
         inventory = new_inventory
 
+    terminal_disposal_cost = 0.0
+    if _is_terminal_horizon(data, int(data["horizon"])):
+        terminal_time = int(data["time_index"]) + int(data["horizon"])
+        disposal_costs = data.get("product_disposal_costs", {})
+        for product in data["products"]:
+            rate = float(disposal_costs.get(product, 0.0))
+            if rate <= 0.0:
+                continue
+            on_hand = max(float(inventory[product]), 0.0)
+            outstanding = sum(
+                max(float(amount), 0.0)
+                for due_time, deliveries in pending.items()
+                if int(due_time) > terminal_time
+                for resource, amount in deliveries.items()
+                if resource == product
+            )
+            terminal_disposal_cost += rate * (on_hand + outstanding)
+        total_reward -= terminal_disposal_cost
+
     return total_reward, total_cost, {
         "revenue": revenue_total,
         "utility_cost": utility_total,
         "unmet_demand_penalty": unmet_total,
         "reactant_deficit_reward": reactant_total,
+        "terminal_disposal_cost": terminal_disposal_cost,
         "sanitization_cost": data["cost_coefficient"] * data["sanitization_cost_weight"] * sanitizer_count,
         "inventory_violation_cost": data["cost_coefficient"]
         * (inventory_violation_count + arrival_violation_count),

@@ -506,3 +506,17 @@ def test_missing_seed_role_and_unknown_family_fail_clearly():
         generate_seeded_config("rtn", seeds=missing)
     with pytest.raises(ValueError, match="unknown family"):
         generate_seeded_config("not-a-family", seeds=_seeds())
+
+
+@pytest.mark.parametrize("family", ("rtn", "stn"))
+def test_network_seed_composition_keeps_optional_product_disposal_rate(family):
+    baseline = generate_seeded_config(family, seeds=_seeds())
+    product = next(iter(baseline["products"]))
+    baseline["products"][product]["disposal_cost"] = 0.25
+
+    seeded = generate_seeded_config(
+        family, seeds=_replace_seed(_seeds(), "demand", 1234), base_config=baseline,
+    )
+
+    assert seeded["products"][product]["disposal_cost"] == 0.25
+    assert seeded["demand"] != baseline["demand"]

@@ -402,6 +402,31 @@ The JSONL records each episode's reward components, unmet units, safety
 cost, terminal stock, and per-step actions, decisions, and equipment
 availability. The standalone cases leave the original medium generator intact.
 
+### RTN/STN disposal pilot
+
+Set `products.<product>.disposal_cost` to a nonnegative charge per unit.
+At the actual episode end, the environment subtracts the charge for finished
+goods still on hand and finished goods already scheduled to arrive later.
+Sales earn their usual revenue. The charge is an operating expense recorded
+as `Rewards/disposal_cost`. It does not change the safety-cost budget or
+remove stock from the final observation. Existing configurations that omit
+the field have a zero charge. The rolling optimizers account for disposal
+when their public planning window reaches the actual episode end.
+
+This example reruns the same medium scenarios at zero, 0.10, and 0.25 reward
+units per unit of leftover finished goods. All runs use the same scenario seeds.
+
+```bash
+for rate in 0 0.10 0.25; do
+  python -m Benchmarks.run_network_stress --case base --episode 0 1 2 3 4 \
+    --disposal-rate "$rate" --output "output/test_results/network-disposal-$rate.jsonl"
+done
+```
+
+RTN and STN snap inventory excursions within `1e-5` units to the physical
+bound. The numerical tolerance applies to inventory feasibility. Configured
+shortage and safety penalty thresholds still govern their own charges.
+
 ## Shared forecasting tools
 
 `environments.forecast_tools` provides one model registry and one data contract

@@ -530,6 +530,20 @@ def _structure_difference(
     return None
 
 
+def _with_disposal_defaults(config: Mapping[str, Any]) -> Mapping[str, Any]:
+    """Normalize optional RTN/STN rates for structure checks only."""
+    products = config.get("products")
+    if not isinstance(products, Mapping):
+        return config
+    return {
+        **config,
+        "products": {
+            name: {"disposal_cost": 0.0, **product} if isinstance(product, Mapping) else product
+            for name, product in products.items()
+        },
+    }
+
+
 def _assert_compatible(
     reference: Mapping[str, Any],
     candidate: Mapping[str, Any],
@@ -538,6 +552,9 @@ def _assert_compatible(
     difficulty: str,
     label: str,
 ) -> None:
+    if family in ("rtn", "stn"):
+        reference = _with_disposal_defaults(reference)
+        candidate = _with_disposal_defaults(candidate)
     difference = _structure_difference(reference, candidate)
     if difference is not None:
         field = ".".join(difference) or "<root>"

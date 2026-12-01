@@ -5,6 +5,7 @@ from contextlib import redirect_stdout
 from hashlib import sha256
 from io import StringIO
 import json
+from math import isfinite
 from pathlib import Path
 from statistics import mean
 from tempfile import TemporaryDirectory
@@ -54,6 +55,8 @@ def replay(family, variant, case, level, episode, policy, config, path, solver, 
         "family": family, "variant": variant, "case": case, "level": level,
         "episode": episode, "policy": policy, "steps": steps,
         "world_sha256": sha256(json.dumps(case_data, sort_keys=True).encode()).hexdigest(),
+        "disposal_rates": {p: float(spec.get("disposal_cost", 0.0))
+                           for p, spec in config["products"].items()},
     }
     try:
         with redirect_stdout(StringIO()):
@@ -105,6 +108,12 @@ def replay(family, variant, case, level, episode, policy, config, path, solver, 
                            for r, q in arrivals if r == p)
                     for p in products
                 }
+                expected_disposal = sum(
+                    (max(0.0, stock) + row["pending_finished_goods"][p]) * row["disposal_rates"][p]
+                    for p, stock in zip(products, row["ending_product_stock"])
+                )
+                if not np.isclose(expected_disposal, row["reward_components"].get("disposal_cost", 0.0)):
+                    raise ValueError("finished stock and pipeline disagree with the native disposal charge")
                 shortage_penalty = sum(
                     1.5 * threshold_violation(q, native.penalty_threshold) * config["products"][p]["cost"]
                     for step in steps for p, q in zip(products, step["unmet_units"])
@@ -136,8 +145,12 @@ def main():
     parser.add_argument("--policy", nargs="+", choices=POLICIES, default=POLICIES[:-1])
     parser.add_argument("--solver", default="gurobi_direct")
     parser.add_argument("--solve-seconds", type=float, default=20)
+    parser.add_argument("--disposal-rate", type=float, default=0.0,
+                        help="terminal charge per unit of leftover finished goods")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
+    if not isfinite(args.disposal_rate) or args.disposal_rate < 0:
+        parser.error("--disposal-rate must be finite and nonnegative")
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
     errors = 0
@@ -151,6 +164,9 @@ def main():
                     base = generate_seeded_config(
                         family, seeds=seeds, forecast_mode=FORECAST_VARIANT_MODES[variant],
                     )
+                    if args.disposal_rate:
+                        for product in base["products"].values():
+                            product["disposal_cost"] = args.disposal_rate
                     for case in args.case:
                         for level in (0,) if case == "base" else args.level:
                             config = base if case == "base" else make_network_stress_config(base, case, level=level)

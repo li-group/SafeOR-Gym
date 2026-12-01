@@ -158,6 +158,14 @@ def _resource_namespace(env: Any, observation: Any) -> SimpleNamespace:
     horizon, demand, utility_costs = _resource_forecast(env, observation)
     time_index = int(env.t)
     native_horizon = int(env.T)
+    disposal_costs = getattr(env, "product_disposal_costs", None)
+    if disposal_costs is None:
+        disposal_costs = {
+            product: (fields["prods_dict"].get(product, {}) or {}).get("disposal_cost", 0.0)
+            for product in fields["products"]
+        }
+    fields["product_disposal_costs"] = deepcopy(disposal_costs)
+    fields["episode_horizon"] = native_horizon
     resources = list(fields["resources"])
     pending_resources = list(env.pending_resources)
     pending_width = int(env.max_tau)
