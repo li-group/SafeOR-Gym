@@ -378,6 +378,30 @@ export SAFEOR_PYTHON="$RCAC_SCRATCH/venvs/safeor/bin/python"
 bash Benchmarks/slurm/submit_network_panel.sh --partition a100-40gb --episodes 10
 ```
 
+### RTN/STN stress cases
+
+Run the standalone stress panel to compare periodic production, rolling MILP,
+and the repaired LP on variations of the generated medium instances. The
+fourth policy, `oracle`, receives the entire realized episode as a hindsight
+reference. Zero and sparse demand expose surplus production. Tight storage
+adds inventory pressure. Adjacent orders expose fractional equipment
+occupancy in the LP. Late surges, limited intermediate production, and a
+short early purchasing window expose the limits of four-period lookahead.
+The price-spike and cancelled-order cases share the same initial observation,
+so the hindsight reference has extra information when choosing how much
+to produce in the cheap period.
+
+```bash
+python -m Benchmarks.run_network_stress --level 1 --episode 0 1 \
+  --output output/test_results/network-stress-screen.jsonl
+python -m Benchmarks.run_network_stress --level 2 3 --episode 31 79 \
+  --output output/test_results/network-stress-confirm.jsonl
+```
+
+The JSONL records each episode's reward components, unmet units, safety
+cost, terminal stock, and per-step actions, decisions, and equipment
+availability. The standalone cases leave the original medium generator intact.
+
 ## Shared forecasting tools
 
 `environments.forecast_tools` provides one model registry and one data contract
