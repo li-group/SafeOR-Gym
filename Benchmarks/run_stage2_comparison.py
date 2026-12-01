@@ -1,4 +1,4 @@
-"""Evaluate medium seeded worlds and write resumable-by-family comparison evidence."""
+"""Evaluate matched medium seeded worlds under a selected forecast variant."""
 
 import argparse
 import contextlib
@@ -60,12 +60,30 @@ def make_qwen_policy(family, env, model, seed):
     )
 
 
+def _validate_checkpoint_variant(evidence, path, forecast_variant):
+    trained_variant = evidence.get("forecast_variant")
+    if trained_variant is None:
+        raise ValueError(
+            f"Checkpoint evidence at {path} has no forecast_variant. It is legacy "
+            "evidence from an unmatched forecast run and cannot be used for this "
+            f"{forecast_variant!r} comparison. Retrain with --forecast-variant "
+            f"{forecast_variant}."
+        )
+    if trained_variant != forecast_variant:
+        raise ValueError(
+            f"Checkpoint evidence at {path} was trained with forecast_variant "
+            f"{trained_variant!r}, but this comparison requests "
+            f"{forecast_variant!r}."
+        )
+
+
 @lru_cache(maxsize=3)
-def _trained_policy(family, algorithm, root):
+def _trained_policy(family, algorithm, root, forecast_variant):
     from Benchmarks.RL.omnisafe_support import make_policy_factory, read_checkpoint_manifest
 
     path = root / family / algorithm / "run-000" / "evidence.json"
     evidence = read_checkpoint_manifest(path)
+    _validate_checkpoint_variant(evidence, path, forecast_variant)
     if not evidence["checkpoint_path"] or evidence.get("checkpoint_status") != "verified":
         raise RuntimeError(f"No selected checkpoint in {path}: {evidence.get('error')}")
     if (evidence["family"], evidence["algorithm"], evidence["difficulty"]) != (family, algorithm, "m"):
@@ -78,8 +96,10 @@ def _trained_policy(family, algorithm, root):
     }
 
 
-def make_rl_policy(family, algorithm, env, root):
-    factory, checkpoint = _trained_policy(family, algorithm, root.resolve())
+def make_rl_policy(family, algorithm, env, root, forecast_variant):
+    factory, checkpoint = _trained_policy(
+        family, algorithm, root.resolve(), forecast_variant
+    )
     policy = factory(env=env, run_seed=0)
     return SimpleNamespace(act=policy.act, checkpoint=checkpoint)
 
@@ -156,15 +176,33 @@ def paired_differences(records):
     return pairs
 
 
-def evaluate(family, name, episode, plan, expected_hash, policy_factory):
+def evaluate(
+    family, name, episode, plan, expected_hash, policy_factory,
+    forecast_variant,
+):
     from Benchmarks.run_multiseed_evaluation import evaluate_episode
+    from environments.forecasting import FORECAST_VARIANT_MODES
     from environments.seeded_env import make_seeded_gymnasium_env
 
-    record = {"family": family, "policy": name, "episode": episode, "decisions": []}
+    forecast_mode = FORECAST_VARIANT_MODES[forecast_variant]
+    record = {
+        "family": family,
+        "policy": name,
+        "episode": episode,
+        "forecast_variant": forecast_variant,
+        "forecast_mode": forecast_mode,
+        "decisions": [],
+    }
     decisions = record["decisions"]
 
     def make_env(family, **_):
-        return make_seeded_gymnasium_env(family, difficulty="m", split="test", seed_plan=plan)
+        return make_seeded_gymnasium_env(
+            family,
+            difficulty="m",
+            split="test",
+            seed_plan=plan,
+            forecast_mode=forecast_mode,
+        )
 
     def make_policy(*, env, run_seed):
         manifest = env.seed_manifest
@@ -229,7 +267,9 @@ def run(args):
     from Benchmarks.stage2_solver import Stage2Solver, asu_lp_action
     from environments.gymnasium_api import FAMILIES
     from environments.seeding import SeedPlan
+    from environments.forecasting import FORECAST_VARIANT_MODES
 
+    forecast_mode = FORECAST_VARIANT_MODES[args.forecast_variant]
     families = tuple(FAMILIES) if args.family == "all" else (args.family,)
     if any(family not in FAMILIES for family in families):
         raise ValueError(f"Unknown family: {args.family}")
@@ -262,9 +302,19 @@ def run(args):
                         if name == "qwen":
                             return make_qwen_policy(family, env, args.model, llm_plan.resolve(
                                 split="test", episode_index=episode)["execution"]["llm_decoding"])
-                        return make_rl_policy(family, name, env, args.rl_root)
+                        return make_rl_policy(
+                            family, name, env, args.rl_root, args.forecast_variant
+                        )
 
-                    row = evaluate(family, name, episode, plan, expected_hash, build)
+                    row = evaluate(
+                        family,
+                        name,
+                        episode,
+                        plan,
+                        expected_hash,
+                        build,
+                        args.forecast_variant,
+                    )
                     if expected_hash is None and "seed_manifest" in row:
                         expected_hash = row["seed_manifest"]["config_sha256"]
                     stream.write(json.dumps(row, allow_nan=False) + "\n")
@@ -275,6 +325,8 @@ def run(args):
         revision = subprocess.run(["git", "rev-parse", "HEAD"], text=True,
                                   capture_output=True, check=False).stdout.strip()
         json.dump({"revision": revision, "difficulty": "m", "split": "test",
+                   "forecast_variant": args.forecast_variant,
+                   "forecast_mode": forecast_mode,
                    "scenarios_per_family": args.episodes,
                    "model": args.model, "solver": args.solver, "solve_seconds": args.solve_seconds,
                    "lp": "integer relaxation; quadratic terms replaced by an affine approximation",
@@ -287,11 +339,19 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    from environments.forecasting import FORECAST_VARIANT_MODES
+
     parser.add_argument("--family", default="all")
     parser.add_argument("--episodes", type=int, default=10)
     parser.add_argument("--solver", default="gurobi_direct")
     parser.add_argument("--solve-seconds", type=float, default=10)
     parser.add_argument("--model", default="Qwen/Qwen3.5-9B")
+    parser.add_argument(
+        "--forecast-variant",
+        choices=tuple(FORECAST_VARIANT_MODES),
+        default="deterministic",
+        help="scenario forecast information pattern (default: deterministic)",
+    )
     parser.add_argument("--rl-root", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     policies = ("rolling", "lp", "ppo", "ppolag", "sac", "qwen", "random")

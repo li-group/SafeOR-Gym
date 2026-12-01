@@ -45,6 +45,39 @@ def _algorithm_key(value: str) -> str:
     return key
 
 
+def _forecast_variant_settings(
+    variant: str | None,
+) -> tuple[str | None, str | None]:
+    """Map a public forecast variant to the native environment mode."""
+    if variant is None:
+        return None, None
+    if not isinstance(variant, str):
+        raise ValueError("forecast_variant must be 'deterministic' or 'stochastic'")
+    from environments.forecasting import FORECAST_VARIANT_MODES
+
+    key = variant.strip().lower()
+    if key not in FORECAST_VARIANT_MODES:
+        raise ValueError(
+            f"unsupported forecast_variant {variant!r}; "
+            f"choose from {tuple(FORECAST_VARIANT_MODES)}"
+        )
+    return key, FORECAST_VARIANT_MODES[key]
+
+
+def _verify_saved_forecast_mode(
+    saved_config: Mapping[str, Any], expected_mode: str
+) -> None:
+    """Require OmniSafe's checkpoint config to preserve an explicit mode."""
+    env_cfgs = saved_config.get("env_cfgs")
+    init_cfgs = env_cfgs.get("env_init_cfgs") if isinstance(env_cfgs, Mapping) else None
+    saved_mode = init_cfgs.get("forecast_mode") if isinstance(init_cfgs, Mapping) else None
+    if saved_mode != expected_mode:
+        raise ValueError(
+            "saved checkpoint config forecast mode "
+            f"{saved_mode!r} does not match requested mode {expected_mode!r}"
+        )
+
+
 def _validate_indices(values: Sequence[int], label: str) -> tuple[int, ...]:
     result = tuple(values)
     if not result:
@@ -114,6 +147,7 @@ def _build_config_from_plan(
     family: str,
     algorithm: str,
     difficulty: str,
+    forecast_mode: str | None = None,
     seed_plan: Any,
     plan_file_dir: Path,
     log_dir: Path,
@@ -158,6 +192,8 @@ def _build_config_from_plan(
         torch_threads=torch_threads,
         log_dir=log_dir,
     )
+    if forecast_mode is not None:
+        config["env_cfgs"]["env_init_cfgs"]["forecast_mode"] = forecast_mode
     config["logger_cfgs"].update(
         {"use_wandb": False, "use_tensorboard": False, "save_model_freq": 1}
     )
@@ -355,6 +391,7 @@ def train_policy(
     seed_plan: Any,
     run_dir: str | Path,
     difficulty: str = DEFAULT_DIFFICULTY,
+    forecast_variant: str | None = None,
     run_index: int = 0,
     trial_index: int = 0,
     worker_index: int = 0,
@@ -377,6 +414,7 @@ def train_policy(
     if family not in FAMILIES:
         raise ValueError(f"unknown family {family!r}; choose from {tuple(FAMILIES)}")
     algorithm = _algorithm_key(algorithm)
+    forecast_variant, forecast_mode = _forecast_variant_settings(forecast_variant)
     _validate_seed_plan(family, seed_plan)
     _validate_training_options(
         run_index=run_index, trial_index=trial_index, worker_index=worker_index,
@@ -404,6 +442,8 @@ def train_policy(
         "omnisafe_algorithm": ALGORITHMS[algorithm],
         "algorithm_kind": _ALGORITHM_KIND[algorithm],
         "difficulty": difficulty,
+        "forecast_variant": forecast_variant,
+        "forecast_mode": forecast_mode,
         "run_index": run_index,
         "trial_index": trial_index,
         "worker_index": worker_index,
@@ -433,6 +473,7 @@ def train_policy(
             family=family,
             algorithm=algorithm,
             difficulty=difficulty,
+            forecast_mode=forecast_mode,
             seed_plan=seed_plan,
             plan_file_dir=plan_file_dir,
             log_dir=log_dir,
@@ -478,6 +519,8 @@ def train_policy(
             raise ValueError(
                 f"saved checkpoint config algorithm {saved_algorithm!r} does not match {algorithm!r}"
             )
+        if forecast_variant is not None:
+            _verify_saved_forecast_mode(saved_cfg, forecast_mode)
         payload = _load_torch_checkpoint(checkpoint)
         if "pi" not in payload:
             raise ValueError(f"checkpoint has no OmniSafe policy actor state ('pi'): {checkpoint}")
@@ -536,6 +579,7 @@ def train_policy(
                         episode_indices=episode_indices,
                         device=device,
                         algorithm=algorithm,
+                        forecast_variant=forecast_variant,
                     )
                 except Exception as error:
                     evidence["evaluations"][split] = {
@@ -791,6 +835,7 @@ def evaluate_checkpoint(
     episode_indices: Sequence[int] = DEFAULT_EPISODE_INDICES,
     device: str = "cpu",
     algorithm: str | None = None,
+    forecast_variant: str | None = None,
 ) -> dict[str, Any]:
     """Evaluate one frozen checkpoint on a seeded medium validation or test panel."""
     from Benchmarks.run_multiseed_evaluation import evaluate_episode
@@ -807,6 +852,9 @@ def evaluate_checkpoint(
         raise ValueError("run_index must be a non-negative integer")
     episode_indices = _validate_indices(episode_indices, "episode_indices")
     manifest = read_checkpoint_manifest(checkpoint)
+    if forecast_variant is None:
+        forecast_variant = manifest.get("forecast_variant")
+    forecast_variant, forecast_mode = _forecast_variant_settings(forecast_variant)
     chosen_algorithm = algorithm or manifest.get("algorithm")
     policy_factory = make_policy_factory(chosen_algorithm, checkpoint, device=device)
     episodes: list[dict[str, Any]] = []
@@ -817,6 +865,9 @@ def evaluate_checkpoint(
             del seed  # evaluate_episode passes this value back to reset as the episode index
             if selected_family.lower() != family:
                 raise ValueError("evaluation factory received a different family")
+            forecast_kwargs = (
+                {} if forecast_mode is None else {"forecast_mode": forecast_mode}
+            )
             env = make_seeded_gymnasium_env(
                 family,
                 difficulty=difficulty,
@@ -826,6 +877,7 @@ def evaluate_checkpoint(
                 trial_index=trial_index,
                 worker_index=worker_index,
                 episode_indices=episode_indices,
+                **forecast_kwargs,
             )
             created["env"] = env
             return env
@@ -854,6 +906,8 @@ def evaluate_checkpoint(
         "schema_version": 1,
         "family": family,
         "algorithm": _algorithm_key(chosen_algorithm),
+        "forecast_variant": forecast_variant,
+        "forecast_mode": forecast_mode,
         "checkpoint_path": manifest["checkpoint_path"],
         "checkpoint_sha256": manifest.get("checkpoint_sha256"),
         "difficulty": difficulty,
@@ -874,6 +928,7 @@ def train_panel(
     rl_root: str | Path,
     algorithms: Sequence[str] = tuple(ALGORITHMS),
     difficulty: str = DEFAULT_DIFFICULTY,
+    forecast_variant: str | None = None,
     run_index: int = 0,
     trial_index: int = 0,
     worker_index: int = 0,
@@ -899,6 +954,7 @@ def train_panel(
         raise ValueError(f"seed_plans must cover all nine families; missing={missing}, extra={extra}")
     for family in families:
         _validate_seed_plan(family, normalized_plans[family])
+    forecast_variant, forecast_mode = _forecast_variant_settings(forecast_variant)
     algorithm_keys = tuple(dict.fromkeys(_algorithm_key(value) for value in algorithms))
     if not algorithm_keys:
         raise ValueError("algorithms must contain at least one supported selector")
@@ -925,6 +981,8 @@ def train_panel(
         "status": "running",
         "rl_root": str(rl_root),
         "difficulty": difficulty,
+        "forecast_variant": forecast_variant,
+        "forecast_mode": forecast_mode,
         "run_index": run_index,
         "algorithms": list(algorithm_keys),
         "families": list(families),
@@ -945,6 +1003,7 @@ def train_panel(
                     seed_plan=normalized_plans[family],
                     run_dir=run_dir,
                     difficulty=difficulty,
+                    forecast_variant=forecast_variant,
                     run_index=run_index,
                     trial_index=trial_index,
                     worker_index=worker_index,

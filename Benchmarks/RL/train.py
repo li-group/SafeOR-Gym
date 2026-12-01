@@ -16,12 +16,19 @@ from .omnisafe_support import ALGORITHMS, DEFAULT_EPISODE_INDICES, train_panel, 
 
 def build_parser() -> argparse.ArgumentParser:
     from environments.gymnasium_api import FAMILIES
+    from environments.forecasting import FORECAST_VARIANT_MODES
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rl-root", type=Path, required=True)
     parser.add_argument("--family", default="all", choices=("all", *FAMILIES))
     parser.add_argument("--algorithm", default="all", choices=("all", *ALGORITHMS))
     parser.add_argument("--difficulty", default="m")
+    parser.add_argument(
+        "--forecast-variant",
+        choices=tuple(FORECAST_VARIANT_MODES),
+        default="deterministic",
+        help="forecast information mode used for training and seeded evaluation",
+    )
     parser.add_argument("--run-index", type=int, default=0)
     parser.add_argument("--trial-index", type=int, default=0)
     parser.add_argument("--worker-index", type=int, default=0)
@@ -54,6 +61,7 @@ def main(argv: list[str] | None = None) -> int:
     }
     common = {
         "difficulty": args.difficulty,
+        "forecast_variant": args.forecast_variant,
         "run_index": args.run_index,
         "trial_index": args.trial_index,
         "worker_index": args.worker_index,

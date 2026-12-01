@@ -312,6 +312,35 @@ Gurobi oracle solves request zero relative/absolute MIP gap and reject non-optim
 termination; numerical feasibility tolerances and the declared model restrictions
 still apply.
 
+## Forecast variants for the Stage 1 comparison
+
+Use the same `--forecast-variant` in `Benchmarks.RL.train` and
+`Benchmarks.run_stage2_comparison`. The medium panel uses a four-period
+rolling window in all nine environment families:
+
+- `deterministic` (default) shows exact values throughout the window.
+- `stochastic` shows the exact value used for the imminent transition and
+  adds seeded Gaussian errors to the remaining slots using each family's
+  native forecast noise scale. Some series clip predictions at physical bounds.
+
+Both variants use the same realized time series and initial conditions for
+the same seed plan and episode index. The stochastic variant simulates
+forecast error around the realized series. The history-based models below
+can be studied separately.
+
+Use a separate training root and comparison output for each variant.
+Checkpoints from the original mixed-forecast panel predate this setting.
+For Gilbreth training and comparison jobs, set `SAFEOR_FORECAST_VARIANT`
+to the same value when submitting both jobs.
+
+```bash
+export SAFEOR_PYTHON="$RCAC_SCRATCH/venvs/safeor/bin/python"
+export SAFEOR_FORECAST_VARIANT=stochastic  # or deterministic
+rl_root="$RCAC_SCRATCH/safeor-stage1/$SAFEOR_FORECAST_VARIANT-$(date +%Y%m%d-%H%M%S)"
+train=$(sbatch --parsable Benchmarks/slurm/gilbreth_checks.sbatch stage2-train "$rl_root" all)
+sbatch --dependency="afterok:${train%%;*}" Benchmarks/slurm/gilbreth_checks.sbatch stage2 "$rl_root" all 10
+```
+
 ## Shared forecasting tools
 
 `environments.forecast_tools` provides one model registry and one data contract

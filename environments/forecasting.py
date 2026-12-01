@@ -12,6 +12,7 @@ from .exogenous import EpisodeExogenousData, episode_rng
 
 
 FORECAST_MODES = ("deterministic", "unbiased", "biased")
+FORECAST_VARIANT_MODES = {"deterministic": "deterministic", "stochastic": "unbiased"}
 
 
 @dataclass(frozen=True)
@@ -210,6 +211,7 @@ class TensorForecastModel:
 
 __all__ = [
     "FORECAST_MODES",
+    "FORECAST_VARIANT_MODES",
     "EpisodeExogenousData",
     "ForecastConfig",
     "ForecastModel",

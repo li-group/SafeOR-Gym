@@ -1,4 +1,4 @@
-"""Plot completed Stage 2 cells locally from the comparison JSON summary."""
+"""Plot completed benchmark cells locally from the comparison JSON summary."""
 
 import argparse
 import json
@@ -15,7 +15,9 @@ def main():
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    runs = json.loads(args.summary.read_text(encoding="utf-8"))["families"]
+    summary = json.loads(args.summary.read_text(encoding="utf-8"))
+    runs = summary["families"]
+    variant = summary.get("forecast_variant", "legacy forecast settings")
     args.output.mkdir(parents=True, exist_ok=False)
     metrics = {
         "raw_return": "Episode reward",
@@ -46,7 +48,7 @@ def main():
         for axis in list(axes.flat)[len(runs):]:
             axis.set_visible(False)
         detail = "mean, log scale" if key.endswith("_seconds") else "mean ± scenario SD"
-        figure.suptitle(f"{title} ({detail})")
+        figure.suptitle(f"{title} ({detail}) · {variant}")
         figure.savefig(args.output / f"{key}.png", dpi=160)
         plt.close(figure)
 

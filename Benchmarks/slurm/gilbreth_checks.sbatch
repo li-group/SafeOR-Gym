@@ -37,6 +37,17 @@ stop_qwen() {
     wait "$server_pid" 2>/dev/null || true
     server_pid=
 }
+
+resolve_forecast_variant() {
+    local variant="${SAFEOR_FORECAST_VARIANT:-deterministic}"
+    case "$variant" in
+        deterministic|stochastic) printf '%s\n' "$variant" ;;
+        *)
+            echo "SAFEOR_FORECAST_VARIANT must be deterministic or stochastic, got: $variant" >&2
+            return 64
+            ;;
+    esac
+}
 trap stop_qwen EXIT
 trap 'exit 143' TERM
 trap 'exit 130' INT
@@ -108,10 +119,13 @@ case "$mode" in
     stage2-train)
         : "${SAFEOR_PYTHON:?Set SAFEOR_PYTHON to the SafeOR environment interpreter}"
         : "${2:?Supply a directory for Stage 2 OmniSafe checkpoints}"
+        forecast_variant="$(resolve_forecast_variant)" || exit $?
+        echo "forecast_variant=$forecast_variant"
         train_rc=0
         "$SAFEOR_PYTHON" -m Benchmarks.RL.train --rl-root "$2" \
             --family "${3:-all}" --algorithm all --difficulty m --run-index 0 \
-            --device "${STAGE2_RL_DEVICE:-cpu}" || train_rc=$?
+            --device "${STAGE2_RL_DEVICE:-cpu}" \
+            --forecast-variant "$forecast_variant" || train_rc=$?
         if [[ -f "$2/panel-run-000.json" ]]; then
             cp -- "$2/panel-run-000.json" "$out/training-panel.json"
         fi
@@ -120,6 +134,8 @@ case "$mode" in
     stage2)
         : "${SAFEOR_PYTHON:?Set SAFEOR_PYTHON to the SafeOR environment interpreter}"
         : "${2:?Supply the completed Stage 2 OmniSafe checkpoint directory}"
+        forecast_variant="$(resolve_forecast_variant)" || exit $?
+        echo "forecast_variant=$forecast_variant"
         export QWEN_MAX_MODEL_LEN="${QWEN_MAX_MODEL_LEN:-8192}"
         stage2_rc=0
         solver="${STAGE2_SOLVER:-gurobi_direct}"
@@ -143,6 +159,7 @@ case "$mode" in
         "$SAFEOR_PYTHON" -m Benchmarks.run_stage2_comparison --rl-root "$2" \
             --solver "$solver" \
             --output "$out/comparison" --family "${3:-all}" --episodes "${4:-10}" \
+            --forecast-variant "$forecast_variant" \
             --policies "${policies[@]}" || stage2_rc=$?
         exit "$stage2_rc"
         ;;

@@ -40,12 +40,48 @@ def test_injected_seed_plan_drives_training_config_and_sac_warmup(tmp_path):
     )
     env_cfg = config["env_cfgs"]["env_init_cfgs"]["seed_config"]
     assert env_cfg["plan_state"] == plan.to_dict()
+    assert "forecast_mode" not in config["env_cfgs"]["env_init_cfgs"]
     assert config["seed"] == plan.resolve(
         split="train", run_index=2, trial_index=3, worker_index=4
     )["learning"]["initialization"]
     assert config["algo_cfgs"]["start_learning_steps"] == 1_000
     assert config["algo_cfgs"]["update_cycle"] == 1
     assert config["algo_cfgs"]["batch_size"] == 256
+
+
+@pytest.mark.parametrize(
+    ("forecast_variant", "forecast_mode"),
+    (("deterministic", "deterministic"), ("stochastic", "unbiased")),
+)
+def test_forecast_variant_maps_to_native_mode_in_training_config(
+    tmp_path, forecast_variant, forecast_mode
+):
+    variant, mode = rl._forecast_variant_settings(forecast_variant)
+    config = rl._build_config_from_plan(
+        family="rtn",
+        algorithm="ppo",
+        difficulty="m",
+        forecast_mode=mode,
+        seed_plan=_plan(),
+        plan_file_dir=tmp_path / "seed_plan",
+        log_dir=tmp_path / "logs",
+        run_index=0,
+        trial_index=0,
+        worker_index=0,
+        device="cpu",
+        total_steps=1_000,
+        steps_per_epoch=1_000,
+        torch_threads=1,
+    )
+    assert variant == forecast_variant
+    assert config["env_cfgs"]["env_init_cfgs"]["forecast_mode"] == forecast_mode
+
+
+def test_rl_training_cli_defaults_to_deterministic_forecasts():
+    from Benchmarks.RL.train import build_parser
+
+    args = build_parser().parse_args(["--rl-root", "runs", "--family", "rtn"])
+    assert args.forecast_variant == "deterministic"
 
 
 def test_sac_critic_update_evidence_requires_nonzero_loss_after_warmup(tmp_path):
@@ -238,12 +274,17 @@ def test_output_activation_fallback_only_ignores_default_relu(tmp_path, monkeypa
 
 def test_training_job_writes_selected_checkpoint_and_seed_evidence(tmp_path, monkeypatch):
     omni = importlib.import_module("omnisafe")
+    evaluation_variants = []
 
     class FakeAgent:
+        received_config = None
+        persist_forecast_mode = True
+
         def __init__(self, algorithm, env_id, custom_cfgs):
             self.algorithm = algorithm
             self.env_id = env_id
             self.custom_cfgs = custom_cfgs
+            type(self).received_config = custom_cfgs
 
         def learn(self):
             log_root = Path(self.custom_cfgs["logger_cfgs"]["log_dir"])
@@ -258,19 +299,23 @@ def test_training_job_writes_selected_checkpoint_and_seed_evidence(tmp_path, mon
                     "actor": {"hidden_sizes": [4], "activation": "relu"},
                 },
             }
+            if type(self).persist_forecast_mode:
+                saved_config["env_cfgs"] = self.custom_cfgs["env_cfgs"]
             (run / "config.json").write_text(json.dumps(saved_config), encoding="utf-8")
             torch.save({"pi": {"probe": torch.tensor(0.0)}}, run / "torch_save" / "epoch-1.pt")
             return 3.0, 0.0, 4.0
 
     monkeypatch.setattr(omni, "Agent", FakeAgent, raising=False)
-    monkeypatch.setattr(
-        rl,
-        "evaluate_checkpoint",
-        lambda checkpoint, **kwargs: {"status": "complete", "split": kwargs["split"]},
-    )
+
+    def fake_evaluate_checkpoint(checkpoint, **kwargs):
+        evaluation_variants.append(kwargs["forecast_variant"])
+        return {"status": "complete", "split": kwargs["split"]}
+
+    monkeypatch.setattr(rl, "evaluate_checkpoint", fake_evaluate_checkpoint)
     run_dir = tmp_path / "rtn" / "ppo" / "run-000"
     result = rl.train_policy(
         family="rtn", algorithm="ppo", seed_plan=_plan(), run_dir=run_dir,
+        forecast_variant="stochastic",
         total_steps=1_000, steps_per_epoch=1_000,
     )
     assert result["status"] == "complete"
@@ -281,9 +326,26 @@ def test_training_job_writes_selected_checkpoint_and_seed_evidence(tmp_path, mon
         "test_used_for_selection": False,
     }
     assert Path(result["checkpoint_path"]).name == "epoch-1.pt"
+    assert result["forecast_variant"] == "stochastic"
+    assert result["forecast_mode"] == "unbiased"
+    assert FakeAgent.received_config["env_cfgs"]["env_init_cfgs"]["forecast_mode"] == "unbiased"
+    assert evaluation_variants == ["stochastic", "stochastic"]
     assert result["evaluations"]["validation"]["split"] == "validation"
     assert result["evaluations"]["test"]["split"] == "test"
     assert rl.read_checkpoint_manifest(run_dir)["checkpoint_path"] == result["checkpoint_path"]
+
+    FakeAgent.persist_forecast_mode = False
+    unmatched_run = tmp_path / "rtn" / "ppo" / "run-001"
+    with pytest.raises(ValueError, match="saved checkpoint config forecast mode None"):
+        rl.train_policy(
+            family="rtn", algorithm="ppo", seed_plan=_plan(), run_dir=unmatched_run,
+            forecast_variant="stochastic", run_index=1,
+            total_steps=1_000, steps_per_epoch=1_000, evaluate=False,
+        )
+    unmatched_evidence = rl.read_checkpoint_manifest(unmatched_run)
+    assert unmatched_evidence["checkpoint_status"] == "unavailable"
+    assert unmatched_evidence["training_status"] == "failed"
+    assert unmatched_evidence["error"]["stage"] == "verify_checkpoint"
 
 
 def test_sac_job_applies_warmup_and_requires_real_critic_loss_rows(tmp_path, monkeypatch):
@@ -390,6 +452,7 @@ def test_checkpoint_evaluation_injects_same_seed_plan_across_validation_and_test
         "family": "rtn",
         "algorithm": "ppo",
         "omnisafe_algorithm": "PPO",
+        "forecast_variant": "stochastic",
         "checkpoint_path": str(checkpoint.resolve()),
         "checkpoint_sha256": "abc",
         "config_path": str((tmp_path / "config.json").resolve()),
@@ -403,6 +466,7 @@ def test_checkpoint_evaluation_injects_same_seed_plan_across_validation_and_test
     )
     seeded_module = importlib.import_module("environments.seeded_env")
     requested_splits = []
+    requested_forecast_modes = []
 
     class SeededEnv:
         family = "rtn"
@@ -422,6 +486,7 @@ def test_checkpoint_evaluation_injects_same_seed_plan_across_validation_and_test
     def make_seeded(family, **kwargs):
         assert kwargs["seed_plan"] is plan
         requested_splits.append(kwargs["split"])
+        requested_forecast_modes.append(kwargs.get("forecast_mode"))
         return SeededEnv(kwargs["split"])
 
     monkeypatch.setattr(seeded_module, "make_seeded_gymnasium_env", make_seeded)
@@ -458,7 +523,10 @@ def test_checkpoint_evaluation_injects_same_seed_plan_across_validation_and_test
         episode_indices=(0, 2),
     )
     assert requested_splits == ["validation"] * 2 + ["test"] * 2
+    assert requested_forecast_modes == ["unbiased"] * 4
     assert validation["difficulty"] == test["difficulty"] == "m"
+    assert validation["forecast_variant"] == test["forecast_variant"] == "stochastic"
+    assert validation["forecast_mode"] == test["forecast_mode"] == "unbiased"
     assert validation["aggregate_metrics"]["raw_return"] == 1.0
     assert validation["episodes"][0]["rawdata"]["seed_manifest"]["split"] == "validation"
     assert test["episodes"][0]["rawdata"]["seed_manifest"]["split"] == "test"
@@ -473,7 +541,7 @@ def test_panel_predeclares_predictable_nine_family_job_paths(tmp_path, monkeypat
     seen = []
 
     def fake_train_policy(**kwargs):
-        seen.append(kwargs["run_dir"])
+        seen.append((kwargs["run_dir"], kwargs["forecast_variant"]))
         return {
             "status": "complete",
             "training_status": "complete",
@@ -483,9 +551,17 @@ def test_panel_predeclares_predictable_nine_family_job_paths(tmp_path, monkeypat
         }
 
     monkeypatch.setattr(rl, "train_policy", fake_train_policy)
-    panel = rl.train_panel(seed_plans=plans, rl_root=tmp_path / "rl", evaluate=False)
+    panel = rl.train_panel(
+        seed_plans=plans,
+        rl_root=tmp_path / "rl",
+        forecast_variant="stochastic",
+        evaluate=False,
+    )
     assert panel["status"] == "complete"
+    assert panel["forecast_variant"] == "stochastic"
+    assert panel["forecast_mode"] == "unbiased"
     assert len(panel["jobs"]) == 9 * 3
-    assert Path(seen[0]).parts[-3:] == ("asu", "ppo", "run-000")
-    assert all(Path(path).parts[-2] in {"ppo", "ppolag", "sac"} for path in seen)
+    assert Path(seen[0][0]).parts[-3:] == ("asu", "ppo", "run-000")
+    assert all(variant == "stochastic" for _, variant in seen)
+    assert all(Path(path).parts[-2] in {"ppo", "ppolag", "sac"} for path, _ in seen)
     assert (tmp_path / "rl" / "panel-run-000.json").is_file()
