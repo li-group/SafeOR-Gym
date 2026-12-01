@@ -1,0 +1,45 @@
+{
+  "family": "stn",
+  "name": "initial_product_exact",
+  "horizon": 3,
+  "claim": "optimal",
+  "optimality_scope": "unconstrained_reward",
+  "rationale": "Initial product stock equals total demand (2 units). Every sale earns 10, so the maximum possible three-period revenue is 20. Making extra product cannot increase sales and costs 1 unit of utility per batch; idling reaches the revenue bound with zero safety cost.",
+  "env_id": "STN-diagnostic",
+  "class_name": "STNEnv",
+  "directory": "State Task Network",
+  "reset_seed": 17,
+  "env_kwargs": {
+    "device": "cpu",
+    "forecast_mode": "deterministic",
+    "forecast_known_steps": 3,
+    "forecast_horizon": 3,
+    "forecast_seed": 17,
+    "penalty_threshold": 0.0
+  },
+  "initial_state": {
+    "resource_order": ["product", "equipment"],
+    "inventory": [2, 1]
+  },
+  "initial_attribute_checks": [
+    {"path": ["inventory", 0], "value": 2},
+    {"path": ["inventory", 1], "value": 1}
+  ],
+  "actions": [[-1], [-1], [-1]],
+  "expected": [
+    {"reward": 10, "cost": 0, "attribute_checks": [{"path": ["inventory", 0], "value": 1}]},
+    {"reward": 10, "cost": 0, "attribute_checks": [{"path": ["inventory", 0], "value": 0}]},
+    {"reward": 0, "cost": 0, "attribute_checks": [{"path": ["inventory", 0], "value": 0}]}
+  ],
+  "analytical_total_reward": 20,
+  "counterexample": {
+    "rationale": "Starting one batch in period 1 pays utility cost 1. It creates stock after that period, but total sales remain capped at the two units of demand; total reward falls from 20 to 19.",
+    "actions": [[1], [-1], [-1]],
+    "expected": [
+      {"reward": 9, "cost": 0, "attribute_checks": [{"path": ["inventory", 0], "value": 2}]},
+      {"reward": 10, "cost": 0, "attribute_checks": [{"path": ["inventory", 0], "value": 1}]},
+      {"reward": 0, "cost": 0, "attribute_checks": [{"path": ["inventory", 0], "value": 1}]}
+    ],
+    "analytical_total_reward": 19
+  }
+}

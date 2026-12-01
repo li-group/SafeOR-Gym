@@ -1,0 +1,28 @@
+{
+  "validation_date": "2026-10-03",
+  "scenario": {"difficulty": "xxs", "instance_seed": 7, "reset_seed": 7, "forecast_mode": "deterministic"},
+  "measurement": "Solve a full episode plan and replay its actions through the formal Gymnasium environment",
+  "also_verified": "Normal agent.act(observation) rollouts for all three steps and reuse after episode reset",
+  "upper_bound_certified": false,
+  "rollouts": [
+    {
+      "family": "rtn",
+      "problem_class": "MILP",
+      "model_objective": 3.071093369530292,
+      "actual_rewards": [1.0284751653671265, 0.920930027961731, 1.1216881275177002],
+      "actual_costs": [0.0, 0.0, 0.0],
+      "actual_total_reward": 3.0710933208465576,
+      "actual_total_cost": 0.0
+    },
+    {
+      "family": "unit_commitment",
+      "problem_class": "MIQP",
+      "model_objective": 158.7314055957832,
+      "actual_rewards": [-48.669571242968786, -48.66992198323797, -61.39192230300215],
+      "actual_costs": [0.0, 0.0, 0.0],
+      "actual_total_reward": -158.7314155292089,
+      "actual_total_cost": 0.0
+    }
+  ],
+  "real_omnisafe_training": "Not run; tests and native replay use the local import shim"
+}

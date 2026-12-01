@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "family": "rtn",
+  "physical_world": {
+    "initial_state": {"seed": 11, "vary_by": ["split", "episode"]},
+    "demand": {"seed": 100, "vary_by": ["split", "episode"]},
+    "prices": {"seed": 200, "vary_by": ["split", "episode"]},
+    "parameters": {"seed": 0, "vary_by": []}
+  }
+}

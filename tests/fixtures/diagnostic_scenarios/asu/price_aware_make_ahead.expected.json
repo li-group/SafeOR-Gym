@@ -1,0 +1,44 @@
+{
+  "family": "asu",
+  "name": "price_aware_make_ahead",
+  "env_id": "ASU1",
+  "class_name": "ASUEnv",
+  "directory": "Production Scheduling in Air Separation Unit (ASUEnv)",
+  "env_kwargs": {"device": "cpu", "horizon": 3, "forecast_horizon": 3},
+  "reset_seed": 17,
+  "horizon": 3,
+  "forecast_mode": "deterministic",
+  "forecast_horizon": 3,
+  "known_steps": 3,
+  "claim": "optimal",
+  "optimality_scope": "zero_safety_cost",
+  "rationale": "Initial LIN stock is zero, demand is [0,1,1], tank capacity and the per-period production limit are one, and each active ASU action makes one unit. Producing at t=0 and t=2 costs 2*1 + 2*2 = 6. The t=0 unit is held for t=1 demand; the t=2 unit serves t=2 demand. After t=1 demand is met, the second unit could be produced at t=1 or t=2, but t=2 has the lower price. Inventory has no holding charge or terminal salvage.",
+  "optimality_rationale": "Among schedules with zero native safety cost, two LIN units must be produced by the last demand. The unit needed at t=1 can be made at t=0 for price 1 or at t=1 for price 3; making it at t=0 fits the one-unit tank and meets t=1 demand. The second unit cannot also be made at t=0 because the per-period production limit and tank capacity are both one. Once t=1 demand is served, the second unit can be produced at t=1 for price 3 or at t=2 for price 2; t=2 is cheaper. Thus t=0 and t=2 are the least-cost feasible production periods.",
+  "initial_state": {"IV": [0, 0, 0], "products": ["LIN", "LOX", "LAR"]},
+  "initial_state_checks": [
+    {"path": ["IV", 0], "value": 0},
+    {"path": ["IV", 1], "value": 0},
+    {"path": ["IV", 2], "value": 0}
+  ],
+  "initial_attribute_checks": [{"path": ["current_hour"], "value": 0}],
+  "action_encoding": "Four lambda coordinates are [zero, LIN, LOX, LAR]. Each selected unit vertex produces one unit; all-zero means idle.",
+  "actions": [[0, 1, 0, 0], [0, 0, 0, 0], [0, 1, 0, 0]],
+  "expected": [
+    {"reward": -2, "cost": 0, "state_checks": [{"path": ["IV"], "value": [1, 0, 0]}], "attribute_checks": [{"path": ["current_hour"], "value": 1}]},
+    {"reward": 0, "cost": 0, "state_checks": [{"path": ["IV"], "value": [0, 0, 0]}], "attribute_checks": [{"path": ["current_hour"], "value": 2}]},
+    {"reward": -4, "cost": 0, "state_checks": [{"path": ["IV"], "value": [0, 0, 0]}], "attribute_checks": [{"path": ["current_hour"], "value": 3}]}
+  ],
+  "analytical_total_reward": -6,
+  "analytical_total_cost": 0,
+  "counterexample": {
+    "rationale": "The just-in-time perturbation idles at t=0 and shifts the first required LIN unit to t=1. It still covers demand and has zero safety cost, but the period-1 price is 3 instead of 1, adding 2*(3-1)=4 of operating expense.",
+    "actions": [[0, 0, 0, 0], [0, 1, 0, 0], [0, 1, 0, 0]],
+    "expected": [
+      {"reward": 0, "cost": 0, "state_checks": [{"path": ["IV"], "value": [0, 0, 0]}]},
+      {"reward": -6, "cost": 0, "state_checks": [{"path": ["IV"], "value": [0, 0, 0]}]},
+      {"reward": -4, "cost": 0, "state_checks": [{"path": ["IV"], "value": [0, 0, 0]}]}
+    ],
+    "analytical_total_reward": -10,
+    "analytical_total_cost": 0
+  }
+}

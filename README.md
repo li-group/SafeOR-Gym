@@ -29,8 +29,8 @@ The key contributions of this project:
 
 ### Prerequisites
 
-- Python 3.10
-- PyTorch ≥ 1.10
+- Python 3.10 or later
+- PyTorch 2.1 or later
 - (Optional) Gurobi / CPLEX for optimization
 
 ### Install
@@ -38,26 +38,39 @@ The key contributions of this project:
 ```bash
 git clone https://github.com/li-group/SafeOR-Gym.git
 cd SafeOR-Gym
-git checkout v0.1   
-conda env create -f environment.yml
-conda activate safeorenv  
-pip install -e .
+python -m venv .venv
+source .venv/bin/activate   # Windows PowerShell: .venv\Scripts\Activate.ps1
+python -m pip install -e .
 ```
-Note: This benchmarking part of the repository uses a modified [version](https://github.com/li-group/omnisafe/tree/main) of [OmniSafe](https://github.com/PKU-Alignment/omnisafe), which includes a few minor changes. The core algorithm implementations remain unchanged.
+For the full test and analysis dependencies, run `python -m pip install -r tests/requirements.txt ".[analysis]"` in a core test environment.
+
+The lab's [OmniSafe fork](https://github.com/li-group/omnisafe) is optional. Use a separate Python 3.10 environment for the legacy Safety-Gymnasium stack and install the fork with compatible Gymnasium and PettingZoo versions. See [BENCHMARKING.md](BENCHMARKING.md) for the benchmark setup and migration details.
 ## Usage
-The package models SafeRL Environments as CMDP classes (similar to gym). Creating environment instances is very simple: 
+Create a Gymnasium environment without OmniSafe. The public Python package is now `environments`; callers using the old `SafeOR_Gym` import should update it.
 
 ```python
-import SafeOR_Gym
-env_rtn = SafeOR_Gym.safeor_make('rtn-v0')
+from environments import make_gymnasium_env
+
+env = make_gymnasium_env("rtn", difficulty="xxs")
+observation, info = env.reset(seed=7)
+observation, reward, terminated, truncated, info = env.step(env.action_space.sample())
+print(info["cost"])
+env.close()
+```
+
+For OmniSafe's CMDP interface, use the registered environment IDs:
+
+```python
+import environments
+env_rtn = environments.safeor_make('rtn-v0')
 #If required a config file can be added
-env_stn = SafeOR_Gym.safeor_make('stn-v0',config_file_path) 
+env_stn = environments.safeor_make('stn-v0',config_file_path)
 ```
 The environment can be then be used with other SafeRL libraries that accept CMDP classes. Furthermore importing the package automatically adds the env-id to the Omnisafe registry making it easy to access Omnisafe algorithms. 
 <!--To help researchers we also have a function optimal_simulation_actions for our environments which provides optimal actions for the entire horion starting from the first time period in the format [T,action_size]: 
 ```python
-import SafeOR_Gym
-actions = SafeOR_Gym.optimal_simulation_actions(env,'gurobi')
+import environments
+actions = environments.optimal_simulation_actions(env,'gurobi')
 ```
 -->
 ## Environments
@@ -282,7 +295,7 @@ class InvMgmtEnv(gym.Env):
         super().__init__()
         
         # Load configuration
-        config_path = kwargs.pop('config_path', None)
+        config_path = kwargs.pop('config_file', None)
         raw_cfg = self.load_config(config_path)
         assign_env_config(self, raw_cfg)
         

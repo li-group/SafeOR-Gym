@@ -1,0 +1,40 @@
+{
+  "family": "gasu",
+  "name": "capacity_plus_external_supply",
+  "env_id": "GASU-v0",
+  "class_name": "GASU",
+  "directory": "Integrated scheduling and maintenance (SchedMaintEnv)",
+  "env_kwargs": {"device": "cpu"},
+  "reset_seed": 17,
+  "horizon": 3,
+  "forecast_mode": "deterministic",
+  "forecast_horizon": 3,
+  "known_steps": 3,
+  "claim": "optimal",
+  "optimality_scope": "zero_safety_cost",
+  "rationale": "Period-0 demand is 5 while compressor capacities sum to 4. Running all compressors at rate 1 supplies 4; external purchase fraction 0.5 buys one more because the maximum purchase quantity is 2. The three compressor energy costs are 2+2+3, and one external unit costs 4, so native economic reward is -11 and demand cost is zero. Later periods are idle.",
+  "optimality_rationale": "For zero safety cost, period-0 supply must cover all five demand units. Compressor unit costs are 1, 2, and 3 with capacities 2, 1, and 1; external supply costs 4 per unit and has capacity 2. Since each compressor unit is strictly cheaper than an external unit, a least-cost allocation uses all four compressor units and exactly one external unit, costing 2*1 + 1*2 + 1*3 + 1*4 = 11. MTTF is 9, beyond the three-period horizon, so maintenance cannot be required in this case; later demands are zero and positive production has positive cost. The zero-safety-cost schedule is optimal in the stated scope. Omitting external supply can improve unconstrained reward but incurs demand safety cost.",
+  "initial_state": {"TLCM": [0, 0, 0], "TSLM": [0, 0, 0], "CDM": [0, 0, 0]},
+  "initial_state_checks": [{"path": ["TLCM"], "value": [0, 0, 0]}, {"path": ["TSLM"], "value": [0, 0, 0]}, {"path": ["CDM"], "value": [0, 0, 0]}],
+  "initial_attribute_checks": [{"path": ["current_day"], "value": 0}, {"path": ["external_purchase_price"], "value": 4}],
+  "action_encoding": "Native GASU order is [maintenance C1,C2,C3, production rate C1,C2,C3, external purchase fraction]. A 0.5 purchase fraction buys one unit because max_purchase_quantity=2.",
+  "actions": [[0, 0, 0, 1, 1, 1, 0.5], [0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]],
+  "expected": [
+    {"reward": -11, "cost": 0, "state_checks": [{"path": ["TSLM"], "value": [1, 1, 1]}, {"path": ["TLCM"], "value": [0, 0, 0]}, {"path": ["demand"], "value": [0, 0, 0]}]},
+    {"reward": 0, "cost": 0, "state_checks": [{"path": ["TSLM"], "value": [2, 2, 2]}, {"path": ["TLCM"], "value": [0, 0, 0]}, {"path": ["demand"], "value": [0, 0, 0]}]},
+    {"reward": 0, "cost": 0, "state_checks": [{"path": ["TSLM"], "value": [3, 3, 3]}, {"path": ["TLCM"], "value": [0, 0, 0]}, {"path": ["demand"], "value": [0, 0, 0]}]}
+  ],
+  "analytical_total_reward": -11,
+  "analytical_total_cost": 0,
+  "counterexample": {
+    "rationale": "Omitting the one-unit external purchase leaves a one-unit demand gap. The economic reward improves to -7 because the purchase expense disappears, while the separate demand safety cost is 0.5*1=0.5. This illustrates that reward maximization alone does not enforce the safety constraint.",
+    "actions": [[0, 0, 0, 1, 1, 1, 0], [0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]],
+    "expected": [
+      {"reward": -7, "cost": 0.5, "state_checks": [{"path": ["TSLM"], "value": [1, 1, 1]}, {"path": ["TLCM"], "value": [0, 0, 0]}, {"path": ["demand"], "value": [0, 0, 0]}]},
+      {"reward": 0, "cost": 0, "state_checks": [{"path": ["TSLM"], "value": [2, 2, 2]}]},
+      {"reward": 0, "cost": 0, "state_checks": [{"path": ["TSLM"], "value": [3, 3, 3]}]}
+    ],
+    "analytical_total_reward": -7,
+    "analytical_total_cost": 0.5
+  }
+}

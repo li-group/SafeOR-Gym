@@ -1,0 +1,9 @@
+{
+  "demand": [20, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7],
+  "electricity_prices": [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+  "compressors": [
+    {"comp_id": "C1", "capacity": 4, "specific_energy": 1, "mttf": 50, "mttr": 2, "mntr": 1, "TLCM": 0, "TSLM": 1, "CDM": 1},
+    {"comp_id": "C2", "capacity": 6, "specific_energy": 2, "mttf": 50, "mttr": 2, "mntr": 50, "TLCM": 0, "TSLM": 0, "CDM": 0},
+    {"comp_id": "C3", "capacity": 10, "specific_energy": 3, "mttf": 50, "mttr": 2, "mntr": 50, "TLCM": 0, "TSLM": 0, "CDM": 0}
+  ]
+}

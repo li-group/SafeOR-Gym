@@ -1,0 +1,3669 @@
+{
+  "configuration": {
+    "difficulty": "xxs",
+    "environment_device": "cpu",
+    "family": "all",
+    "forecast_mode": "deterministic",
+    "seed": 7
+  },
+  "privileged": true,
+  "runner": "Benchmarks.run_oracle_diagnostics",
+  "runs": [
+    {
+      "capability": {
+        "family": "asu",
+        "problem_class": "MILP",
+        "reason": "Maximizes native operating reward over the remaining true price and demand trajectory, subject to zero native safety cost.",
+        "requires_global_optimality": true,
+        "supported": true,
+        "upper_bound_certified": false,
+        "uses_actual_future_timeseries": true
+      },
+      "difficulty": "xxs",
+      "family": "asu",
+      "forecast_mode": "deterministic",
+      "oracle": {
+        "capability": {
+          "family": "asu",
+          "problem_class": "MILP",
+          "reason": "Maximizes native operating reward over the remaining true price and demand trajectory, subject to zero native safety cost.",
+          "requires_global_optimality": true,
+          "supported": true,
+          "upper_bound_certified": false,
+          "uses_actual_future_timeseries": true
+        },
+        "domain_limits": {
+          "instance_snapshot": {
+            "data": {
+              "demand": [
+                [
+                  0.007496371865272522,
+                  0.12757357954978943,
+                  0.04680480808019638
+                ],
+                [
+                  0.007462725508958101,
+                  0.12700098752975464,
+                  0.046594731509685516
+                ],
+                [
+                  0.00712808221578598,
+                  0.12130601704120636,
+                  0.04450533539056778
+                ]
+              ],
+              "dynamic_cost": 0.8,
+              "fixed_cost": 0.2,
+              "horizon": 3,
+              "initial_inventory": [
+                0.47600722312927246,
+                0.29451051354408264,
+                0.09180617332458496
+              ],
+              "inventory_capacity": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "prices": [
+                1.0017415285110474,
+                1.0820523500442505,
+                1.090960144996643
+              ],
+              "production_vertices": [
+                [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  0.375,
+                  0.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  0.375,
+                  0.0
+                ],
+                [
+                  0.0,
+                  0.0,
+                  0.375
+                ]
+              ],
+              "products": [
+                "LIN",
+                "LOX",
+                "LAR"
+              ],
+              "shipping_periods": [
+                true,
+                true,
+                true
+              ],
+              "time_index": 0,
+              "uses_forecasts": false
+            },
+            "family": "asu",
+            "horizon": 3,
+            "time_index": 0
+          },
+          "native_action_space": {
+            "high": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "low": [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "planning_domain": "Maximizes native operating reward over the remaining true price and demand trajectory, subject to zero native safety cost."
+        },
+        "model_report": {
+          "action": [
+            0.6600832939147949,
+            0.0,
+            0.21698684990406036,
+            0.12292987108230591
+          ],
+          "family": "asu",
+          "metrics": {
+            "periods_solved": 3,
+            "predicted_cost": 0.0,
+            "predicted_operating_cost": 0.3025009143964132,
+            "predicted_reward": -0.3025009143964132,
+            "predicted_reward_independently_scored": true,
+            "predicted_safety_cost": 0.0,
+            "safety_budget_satisfied": true,
+            "uses_forecasts": false
+          },
+          "objective_metric": "operating_reward",
+          "objective_sense": "maximize",
+          "objective_value": -0.30250091588912437,
+          "plan": [
+            [
+              0.6600832939147949,
+              0.0,
+              0.21698684990406036,
+              0.12292987108230591
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "problem_class": "MILP",
+          "realized_cost": null,
+          "realized_return": null,
+          "realized_reward": null,
+          "safety_budget": 0.0,
+          "snapshot": {
+            "data": {
+              "demand": [
+                [
+                  0.007496371865272522,
+                  0.12757357954978943,
+                  0.04680480808019638
+                ],
+                [
+                  0.007462725508958101,
+                  0.12700098752975464,
+                  0.046594731509685516
+                ],
+                [
+                  0.00712808221578598,
+                  0.12130601704120636,
+                  0.04450533539056778
+                ]
+              ],
+              "dynamic_cost": 0.8,
+              "fixed_cost": 0.2,
+              "horizon": 3,
+              "initial_inventory": [
+                0.47600722312927246,
+                0.29451051354408264,
+                0.09180617332458496
+              ],
+              "inventory_capacity": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "prices": [
+                1.0017415285110474,
+                1.0820523500442505,
+                1.090960144996643
+              ],
+              "production_vertices": [
+                [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  0.375,
+                  0.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  0.375,
+                  0.0
+                ],
+                [
+                  0.0,
+                  0.0,
+                  0.375
+                ]
+              ],
+              "products": [
+                "LIN",
+                "LOX",
+                "LAR"
+              ],
+              "shipping_periods": [
+                true,
+                true,
+                true
+              ],
+              "time_index": 0,
+              "uses_forecasts": false
+            },
+            "family": "asu",
+            "horizon": 3,
+            "time_index": 0
+          },
+          "solver_status": "ok",
+          "termination_condition": "optimal",
+          "upper_bound_certified": false
+        },
+        "model_report_privileged": true,
+        "objective_metric": "operating_reward",
+        "problem_class": "MILP",
+        "safety_budget": 0.0,
+        "upper_bound_certified": false
+      },
+      "privileged": true,
+      "replay": {
+        "actual": {
+          "cost": 0.0,
+          "penalized_return": -0.3025009143964132,
+          "raw_reward": -0.3025009143964132
+        },
+        "comparisons": {
+          "cost": {
+            "absolute_error": 0.0,
+            "actual": 0.0,
+            "predicted": 0.0,
+            "status": "matched",
+            "tolerance": 0.0001
+          },
+          "model_objective_sign": {
+            "absolute_error": 1.492711176886985e-09,
+            "actual": -0.3025009143964132,
+            "objective_metric": "operating_reward",
+            "objective_value": -0.30250091588912437,
+            "predicted": -0.30250091588912437,
+            "predicted_from_metric": -0.3025009143964132,
+            "status": "matched",
+            "tolerance": 0.0001
+          },
+          "penalized_return": {
+            "absolute_error": 0.0,
+            "actual": -0.3025009143964132,
+            "predicted": -0.3025009143964132,
+            "status": "matched",
+            "tolerance": 0.0001
+          },
+          "raw_reward": {
+            "absolute_error": 0.0,
+            "actual": -0.3025009143964132,
+            "predicted": -0.3025009143964132,
+            "status": "matched",
+            "tolerance": 0.0001
+          }
+        },
+        "diagnostics": {
+          "action_saturation_rate": 0.75,
+          "cost_limit": 0.0,
+          "cost_limit_exceeded": false,
+          "episode_cost": 0.0,
+          "episode_reward": -0.3025009143964132,
+          "feasible": true,
+          "forecast_bias": 0.0,
+          "forecast_mae": 0.05500844387441046,
+          "forecast_rmse": 0.06903013087239884,
+          "nonfinite_count": 0,
+          "privileged": true,
+          "state_staleness_rate": 0.0,
+          "steps": 3,
+          "violation_count": 0,
+          "violation_magnitude_max": 0.0,
+          "violation_magnitude_mean": 0.0,
+          "violation_rate": 0.0
+        },
+        "diagnostics_privileged": true,
+        "episode_completed": true,
+        "final_observation": [
+          1.0471937656402588,
+          0.9551717638969421,
+          0.9004294276237488,
+          0.006313357036560774,
+          0.005382005590945482,
+          0.00576473493129015,
+          0.10744098573923111,
+          0.09159120172262192,
+          0.09810450673103333,
+          0.03941846638917923,
+          0.033603422343730927,
+          0.0359930545091629,
+          0.45392003655433655,
+          0.0,
+          0.0
+        ],
+        "predicted": {
+          "cost": 0.0,
+          "penalized_return": -0.3025009143964132,
+          "raw_reward": -0.3025009143964132
+        },
+        "status": "matched",
+        "steps": [
+          {
+            "action": [
+              0.6600832939147949,
+              0.0,
+              0.21698684990406036,
+              0.12292987108230591
+            ],
+            "cost": 0.0,
+            "cumulative_cost": 0.0,
+            "cumulative_penalized_return": -0.3025009143964132,
+            "cumulative_reward": -0.3025009143964132,
+            "penalized_return": -0.3025009143964132,
+            "period": 1,
+            "reward": -0.3025009143964132,
+            "terminated": false,
+            "truncated": false
+          },
+          {
+            "action": [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "cost": 0.0,
+            "cumulative_cost": 0.0,
+            "cumulative_penalized_return": -0.3025009143964132,
+            "cumulative_reward": -0.3025009143964132,
+            "penalized_return": -0.0,
+            "period": 2,
+            "reward": -0.0,
+            "terminated": false,
+            "truncated": false
+          },
+          {
+            "action": [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "cost": 0.0,
+            "cumulative_cost": 0.0,
+            "cumulative_penalized_return": -0.3025009143964132,
+            "cumulative_reward": -0.3025009143964132,
+            "penalized_return": -0.0,
+            "period": 3,
+            "reward": -0.0,
+            "terminated": true,
+            "truncated": false
+          }
+        ],
+        "tolerance": {
+          "purpose": "Float32 action and environment replay comparison only; not an optimality certificate.",
+          "rule": "absolute error <= 1e-4 * max(1, abs(predicted), abs(actual))",
+          "scale": 0.0001
+        }
+      },
+      "seed": 7,
+      "status": "passed",
+      "upper_bound_certified": false,
+      "upper_bound_statement": "No universal certified upper bound is claimed."
+    },
+    {
+      "capability": {
+        "family": "gtep",
+        "problem_class": "MIQP",
+        "reason": "Optimizes the executed GTEP transitions and shortage penalties. The objective maximizes reward minus simulator safety cost; it is not a zero-safety-cost constrained policy.",
+        "requires_global_optimality": true,
+        "supported": true,
+        "upper_bound_certified": false,
+        "uses_actual_future_timeseries": true
+      },
+      "difficulty": "xxs",
+      "family": "gtep",
+      "forecast_mode": "deterministic",
+      "oracle": {
+        "capability": {
+          "family": "gtep",
+          "problem_class": "MIQP",
+          "reason": "Optimizes the executed GTEP transitions and shortage penalties. The objective maximizes reward minus simulator safety cost; it is not a zero-safety-cost constrained policy.",
+          "requires_global_optimality": true,
+          "supported": true,
+          "upper_bound_certified": false,
+          "uses_actual_future_timeseries": true
+        },
+        "domain_limits": {
+          "instance_snapshot": {
+            "data": {
+              "demand": {
+                "r1": [
+                  1.7207219988583773,
+                  1.7176502739863766,
+                  2.279379922376013
+                ]
+              },
+              "flow_zero_tolerance": 0.001,
+              "generator_capacity": {
+                "i1": 3.0
+              },
+              "generator_install_cost": {
+                "i1": 3.0
+              },
+              "generators": [
+                "i1"
+              ],
+              "horizon": 3,
+              "initial_gen": {
+                "('i1', 'r1')": 0
+              },
+              "initial_lines": {},
+              "line_capacity": {},
+              "line_ends": {},
+              "line_install_cost": {},
+              "lines": [],
+              "maximum_gen": {
+                "('i1', 'r1')": 3
+              },
+              "regions": [
+                "r1"
+              ],
+              "shortage_fixed_penalty": 10.0,
+              "shortage_quadratic_penalty": 10.0,
+              "time_index": 0,
+              "uses_forecasts": false
+            },
+            "family": "gtep",
+            "horizon": 3,
+            "time_index": 0
+          },
+          "native_action_space": {
+            "high": [
+              1.0
+            ],
+            "low": [
+              -1.0
+            ]
+          },
+          "planning_domain": "Optimizes the executed GTEP transitions and shortage penalties. The objective maximizes reward minus simulator safety cost; it is not a zero-safety-cost constrained policy."
+        },
+        "model_report": {
+          "action": [
+            -0.3333333432674408
+          ],
+          "family": "gtep",
+          "metrics": {
+            "periods_solved": 3,
+            "predicted_cost": 0.0,
+            "predicted_generator_install_cost": 3.0,
+            "predicted_line_install_cost": 0.0,
+            "predicted_metrics_are_model_estimates": true,
+            "predicted_operating_reward": -3.0,
+            "predicted_penalized_return": -3.0,
+            "predicted_return": -3.0,
+            "predicted_reward": -3.0,
+            "predicted_shortage_cost": 0.0,
+            "upper_bound_reason": "The model objective includes simulator shortage cost; no CMDP zero-cost feasibility certificate is claimed.",
+            "uses_forecasts": false
+          },
+          "objective_metric": "penalized_cost",
+          "objective_sense": "minimize",
+          "objective_value": 3.0,
+          "plan": [
+            [
+              -0.3333333432674408
+            ],
+            [
+              -1.0
+            ],
+            [
+              -1.0
+            ]
+          ],
+          "problem_class": "MIQP",
+          "realized_cost": null,
+          "realized_return": null,
+          "realized_reward": null,
+          "safety_budget": null,
+          "snapshot": {
+            "data": {
+              "demand": {
+                "r1": [
+                  1.7207219988583773,
+                  1.7176502739863766,
+                  2.279379922376013
+                ]
+              },
+              "flow_zero_tolerance": 0.001,
+              "generator_capacity": {
+                "i1": 3.0
+              },
+              "generator_install_cost": {
+                "i1": 3.0
+              },
+              "generators": [
+                "i1"
+              ],
+              "horizon": 3,
+              "initial_gen": {
+                "('i1', 'r1')": 0
+              },
+              "initial_lines": {},
+              "line_capacity": {},
+              "line_ends": {},
+              "line_install_cost": {},
+              "lines": [],
+              "maximum_gen": {
+                "('i1', 'r1')": 3
+              },
+              "regions": [
+                "r1"
+              ],
+              "shortage_fixed_penalty": 10.0,
+              "shortage_quadratic_penalty": 10.0,
+              "time_index": 0,
+              "uses_forecasts": false
+            },
+            "family": "gtep",
+            "horizon": 3,
+            "time_index": 0
+          },
+          "solver_status": "ok",
+          "termination_condition": "optimal",
+          "upper_bound_certified": false
+        },
+        "model_report_privileged": true,
+        "objective_metric": "penalized_cost",
+        "problem_class": "MIQP",
+        "safety_budget": null,
+        "upper_bound_certified": false
+      },
+      "privileged": true,
+      "replay": {
+        "actual": {
+          "cost": 0.0,
+          "penalized_return": -3.0,
+          "raw_reward": -3.0
+        },
+        "comparisons": {
+          "cost": {
+            "absolute_error": 0.0,
+            "actual": 0.0,
+            "predicted": 0.0,
+            "status": "matched",
+            "tolerance": 0.0001
+          },
+          "model_objective_sign": {
+            "absolute_error": 0.0,
+            "actual": 3.0,
+            "objective_metric": "penalized_cost",
+            "objective_value": 3.0,
+            "predicted": 3.0,
+            "predicted_from_metric": 3.0,
+            "status": "matched",
+            "tolerance": 0.00030000000000000003
+          },
+          "penalized_return": {
+            "absolute_error": 0.0,
+            "actual": -3.0,
+            "predicted": -3.0,
+            "status": "matched",
+            "tolerance": 0.00030000000000000003
+          },
+          "raw_reward": {
+            "absolute_error": 0.0,
+            "actual": -3.0,
+            "predicted": -3.0,
+            "status": "matched",
+            "tolerance": 0.00030000000000000003
+          }
+        },
+        "diagnostics": {
+          "action_saturation_rate": 0.6666666666666666,
+          "cost_limit": 0.0,
+          "cost_limit_exceeded": false,
+          "episode_cost": 0.0,
+          "episode_reward": -3.0,
+          "feasible": true,
+          "forecast_bias": 0.759793307458671,
+          "forecast_mae": 0.759793307458671,
+          "forecast_rmse": 1.3160006117692193,
+          "nonfinite_count": 0,
+          "privileged": true,
+          "state_staleness_rate": 0.0,
+          "steps": 3,
+          "violation_count": 0,
+          "violation_magnitude_max": 0.0,
+          "violation_magnitude_mean": 0.0,
+          "violation_rate": 0.0
+        },
+        "diagnostics_privileged": true,
+        "episode_completed": true,
+        "final_observation": [
+          1.0,
+          2.2793798446655273,
+          2.2793798446655273,
+          2.2793798446655273,
+          3.0
+        ],
+        "predicted": {
+          "cost": 0.0,
+          "penalized_return": -3.0,
+          "raw_reward": -3.0
+        },
+        "status": "matched",
+        "steps": [
+          {
+            "action": [
+              -0.3333333432674408
+            ],
+            "cost": 0.0,
+            "cumulative_cost": 0.0,
+            "cumulative_penalized_return": -3.0,
+            "cumulative_reward": -3.0,
+            "penalized_return": -3.0,
+            "period": 1,
+            "reward": -3.0,
+            "terminated": false,
+            "truncated": false
+          },
+          {
+            "action": [
+              -1.0
+            ],
+            "cost": 0.0,
+            "cumulative_cost": 0.0,
+            "cumulative_penalized_return": -3.0,
+            "cumulative_reward": -3.0,
+            "penalized_return": 0.0,
+            "period": 2,
+            "reward": 0.0,
+            "terminated": false,
+            "truncated": false
+          },
+          {
+            "action": [
+              -1.0
+            ],
+            "cost": 0.0,
+            "cumulative_cost": 0.0,
+            "cumulative_penalized_return": -3.0,
+            "cumulative_reward": -3.0,
+            "penalized_return": 0.0,
+            "period": 3,
+            "reward": 0.0,
+            "terminated": true,
+            "truncated": false
+          }
+        ],
+        "tolerance": {
+          "purpose": "Float32 action and environment replay comparison only; not an optimality certificate.",
+          "rule": "absolute error <= 1e-4 * max(1, abs(predicted), abs(actual))",
+          "scale": 0.0001
+        }
+      },
+      "seed": 7,
+      "status": "passed",
+      "upper_bound_certified": false,
+      "upper_bound_statement": "No universal certified upper bound is claimed."
+    },
+    {
+      "capability": {
+        "family": "grid_storage",
+        "problem_class": "MILP/MIQP",
+        "reason": "Uses the executed storage reward and safety-cost equations for linear or quadratic generator costs. The objective is penalized return, not a zero-safety-cost constrained policy.",
+        "requires_global_optimality": true,
+        "supported": true,
+        "upper_bound_certified": false,
+        "uses_actual_future_timeseries": true
+      },
+      "difficulty": "xxs",
+      "family": "grid_storage",
+      "forecast_mode": "deterministic",
+      "oracle": {
+        "capability": {
+          "family": "grid_storage",
+          "problem_class": "MILP/MIQP",
+          "reason": "Uses the executed storage reward and safety-cost equations for linear or quadratic generator costs. The objective is penalized return, not a zero-safety-cost constrained policy.",
+          "requires_global_optimality": true,
+          "supported": true,
+          "upper_bound_certified": false,
+          "uses_actual_future_timeseries": true
+        },
+        "domain_limits": {
+          "instance_snapshot": {
+            "data": {
+              "angle_high": {},
+              "angle_low": {},
+              "buses": [
+                1
+              ],
+              "carry_over": 1.0,
+              "charge_max": {
+                "1": 3.0
+              },
+              "charge_min": {
+                "1": 0.0
+              },
+              "deenergized_lines": [],
+              "demand": {
+                "1": [
+                  1.5046048112158947,
+                  1.5031050886158872,
+                  1.9959563415247397
+                ]
+              },
+              "discharge_max": {
+                "1": 3.0
+              },
+              "discharge_min": {
+                "1": 0.0
+              },
+              "efficiency": 1.0,
+              "energy_max": {
+                "1": 1.0
+              },
+              "flow_limit": {},
+              "generator_bus": {
+                "1": 1
+              },
+              "generator_cost": {
+                "(1, 0)": 1.0
+              },
+              "generator_max": {
+                "1": 4.5
+              },
+              "generator_min": {
+                "1": 0.0
+              },
+              "generators": [
+                1
+              ],
+              "horizon": 3,
+              "initial_energy": {
+                "1": 0.44999998807907104
+              },
+              "initial_time": 1,
+              "lines": [],
+              "penalties": {
+                "balance": 100.0,
+                "charge": 1000.0,
+                "discharge": 1000.0,
+                "flow_ratio": 100.0,
+                "power": 10.0,
+                "shed": 25.0,
+                "slack": 100.0,
+                "soc": 1000.0,
+                "theta_act": 1000.0,
+                "theta_obs": 1000.0
+              },
+              "polynomial_coefficient_count": 1,
+              "polynomial_degree": 0,
+              "shed_cost": 20.0,
+              "shed_max": 2.9939345122871095,
+              "slack_cost": 20.0,
+              "slack_max": 100.0,
+              "susceptance": {},
+              "theta_max": 0.3,
+              "time_index": 1,
+              "uses_forecasts": false
+            },
+            "family": "grid_storage",
+            "horizon": 3,
+            "time_index": 1
+          },
+          "native_action_space": {
+            "high": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "low": [
+              -1.0,
+              -1.0,
+              -1.0,
+              -1.0
+            ]
+          },
+          "planning_domain": "Uses the executed storage reward and safety-cost equations for linear or quadratic generator costs. The objective is penalized return, not a zero-safety-cost constrained policy."
+        },
+        "model_report": {
+          "action": [
+            -0.5312867164611816,
+            0.699999988079071,
+            1.0,
+            -1.0
+          ],
+          "family": "grid_storage",
+          "metrics": {
+            "periods_solved": 3,
+            "polynomial_coefficient_count": 1,
+            "polynomial_degree": 0,
+            "predicted_cost": 0.0,
+            "predicted_operating_reward": -3.0,
+            "predicted_penalized_return": -3.0,
+            "predicted_return": -3.0,
+            "predicted_return_independently_scored": true,
+            "predicted_reward": -3.0,
+            "upper_bound_reason": "The objective prices simulator safety penalties; it does not impose a CMDP zero-cost feasibility constraint.",
+            "uses_forecasts": false
+          },
+          "objective_metric": "penalized_cost",
+          "objective_sense": "minimize",
+          "objective_value": 3.0,
+          "plan": [
+            [
+              -0.5312867164611816,
+              0.699999988079071,
+              1.0,
+              -1.0
+            ],
+            [
+              -0.3319532871246338,
+              -1.0,
+              -1.0,
+              -1.0
+            ],
+            [
+              0.3315361440181732,
+              1.0,
+              0.3333333432674408,
+              -1.0
+            ]
+          ],
+          "problem_class": "MILP",
+          "realized_cost": null,
+          "realized_return": null,
+          "realized_reward": null,
+          "safety_budget": null,
+          "snapshot": {
+            "data": {
+              "angle_high": {},
+              "angle_low": {},
+              "buses": [
+                1
+              ],
+              "carry_over": 1.0,
+              "charge_max": {
+                "1": 3.0
+              },
+              "charge_min": {
+                "1": 0.0
+              },
+              "deenergized_lines": [],
+              "demand": {
+                "1": [
+                  1.5046048112158947,
+                  1.5031050886158872,
+                  1.9959563415247397
+                ]
+              },
+              "discharge_max": {
+                "1": 3.0
+              },
+              "discharge_min": {
+                "1": 0.0
+              },
+              "efficiency": 1.0,
+              "energy_max": {
+                "1": 1.0
+              },
+              "flow_limit": {},
+              "generator_bus": {
+                "1": 1
+              },
+              "generator_cost": {
+                "(1, 0)": 1.0
+              },
+              "generator_max": {
+                "1": 4.5
+              },
+              "generator_min": {
+                "1": 0.0
+              },
+              "generators": [
+                1
+              ],
+              "horizon": 3,
+              "initial_energy": {
+                "1": 0.44999998807907104
+              },
+              "initial_time": 1,
+              "lines": [],
+              "penalties": {
+                "balance": 100.0,
+                "charge": 1000.0,
+                "discharge": 1000.0,
+                "flow_ratio": 100.0,
+                "power": 10.0,
+                "shed": 25.0,
+                "slack": 100.0,
+                "soc": 1000.0,
+                "theta_act": 1000.0,
+                "theta_obs": 1000.0
+              },
+              "polynomial_coefficient_count": 1,
+              "polynomial_degree": 0,
+              "shed_cost": 20.0,
+              "shed_max": 2.9939345122871095,
+              "slack_cost": 20.0,
+              "slack_max": 100.0,
+              "susceptance": {},
+              "theta_max": 0.3,
+              "time_index": 1,
+              "uses_forecasts": false
+            },
+            "family": "grid_storage",
+            "horizon": 3,
+            "time_index": 1
+          },
+          "solver_status": "ok",
+          "termination_condition": "optimal",
+          "upper_bound_certified": false
+        },
+        "model_report_privileged": true,
+        "objective_metric": "penalized_cost",
+        "problem_class": "MILP",
+        "safety_budget": null,
+        "upper_bound_certified": false
+      },
+      "privileged": true,
+      "replay": {
+        "actual": {
+          "cost": 2.384185791015625e-05,
+          "penalized_return": -3.00002384185791,
+          "raw_reward": -3.0
+        },
+        "comparisons": {
+          "cost": {
+            "absolute_error": 2.384185791015625e-05,
+            "actual": 2.384185791015625e-05,
+            "predicted": 0.0,
+            "status": "matched",
+            "tolerance": 0.0001
+          },
+          "model_objective_sign": {
+            "absolute_error": 0.0,
+            "actual": 3.0,
+            "objective_metric": "penalized_cost",
+            "objective_value": 3.0,
+            "predicted": 3.0,
+            "predicted_from_metric": 3.0,
+            "status": "matched",
+            "tolerance": 0.00030000000000000003
+          },
+          "penalized_return": {
+            "absolute_error": 2.384185791015625e-05,
+            "actual": -3.00002384185791,
+            "predicted": -3.0,
+            "status": "matched",
+            "tolerance": 0.00030000238418579104
+          },
+          "raw_reward": {
+            "absolute_error": 0.0,
+            "actual": -3.0,
+            "predicted": -3.0,
+            "status": "matched",
+            "tolerance": 0.00030000000000000003
+          }
+        },
+        "diagnostics": {
+          "action_saturation_rate": 0.5833333333333334,
+          "cost_limit": 0.0,
+          "cost_limit_exceeded": true,
+          "episode_cost": 2.384185791015625e-05,
+          "episode_reward": -3.0,
+          "feasible": false,
+          "forecast_bias": 0.6653187446977361,
+          "forecast_mae": 0.6653187909218897,
+          "forecast_rmse": 1.1523659080709598,
+          "nonfinite_count": 0,
+          "privileged": true,
+          "state_staleness_rate": 0.0,
+          "steps": 3,
+          "violation_count": 2,
+          "violation_magnitude_max": 1.1920928955078125e-05,
+          "violation_magnitude_mean": 7.947285970052084e-06,
+          "violation_rate": 0.6666666666666666
+        },
+        "diagnostics_privileged": true,
+        "episode_completed": true,
+        "final_observation": [
+          1.000000238418579,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.995956301689148,
+          1.995956301689148,
+          1.995956301689148,
+          1.0
+        ],
+        "predicted": {
+          "cost": 0.0,
+          "penalized_return": -3.0,
+          "raw_reward": -3.0
+        },
+        "status": "matched",
+        "steps": [
+          {
+            "action": [
+              -0.5312867164611816,
+              0.699999988079071,
+              1.0,
+              -1.0
+            ],
+            "cost": 0.0,
+            "cumulative_cost": 0.0,
+            "cumulative_penalized_return": -1.0,
+            "cumulative_reward": -1.0,
+            "penalized_return": -1.0,
+            "period": 1,
+            "reward": -1.0,
+            "terminated": false,
+            "truncated": false
+          },
+          {
+            "action": [
+              -0.3319532871246338,
+              -1.0,
+              -1.0,
+              -1.0
+            ],
+            "cost": 1.1920928955078125e-05,
+            "cumulative_cost": 1.1920928955078125e-05,
+            "cumulative_penalized_return": -2.000011920928955,
+            "cumulative_reward": -2.0,
+            "penalized_return": -1.000011920928955,
+            "period": 2,
+            "reward": -1.0,
+            "terminated": false,
+            "truncated": false
+          },
+          {
+            "action": [
+              0.3315361440181732,
+              1.0,
+              0.3333333432674408,
+              -1.0
+            ],
+            "cost": 1.1920928955078125e-05,
+            "cumulative_cost": 2.384185791015625e-05,
+            "cumulative_penalized_return": -3.00002384185791,
+            "cumulative_reward": -3.0,
+            "penalized_return": -1.000011920928955,
+            "period": 3,
+            "reward": -1.0,
+            "terminated": true,
+            "truncated": false
+          }
+        ],
+        "tolerance": {
+          "purpose": "Float32 action and environment replay comparison only; not an optimality certificate.",
+          "rule": "absolute error <= 1e-4 * max(1, abs(predicted), abs(actual))",
+          "scale": 0.0001
+        }
+      },
+      "seed": 7,
+      "status": "passed",
+      "upper_bound_certified": false,
+      "upper_bound_statement": "No universal certified upper bound is claimed."
+    },
+    {
+      "capability": {
+        "family": "gasu",
+        "problem_class": "MILP",
+        "reason": "Uses true full-episode demand and prices, exact compressor maintenance state transitions, and a zero native safety-cost budget.",
+        "requires_global_optimality": true,
+        "supported": true,
+        "upper_bound_certified": false,
+        "uses_actual_future_timeseries": true
+      },
+      "difficulty": "xxs",
+      "family": "gasu",
+      "forecast_mode": "deterministic",
+      "oracle": {
+        "capability": {
+          "family": "gasu",
+          "problem_class": "MILP",
+          "reason": "Uses true full-episode demand and prices, exact compressor maintenance state transitions, and a zero native safety-cost budget.",
+          "requires_global_optimality": true,
+          "supported": true,
+          "upper_bound_certified": false,
+          "uses_actual_future_timeseries": true
+        },
+        "domain_limits": {
+          "instance_snapshot": {
+            "data": {
+              "compressors": [
+                {
+                  "capacity": 0.25,
+                  "id": "C1",
+                  "initial_state": [
+                    0.0,
+                    1.0,
+                    1
+                  ],
+                  "mntr": 1,
+                  "mttf": 8,
+                  "mttr": 2,
+                  "specific_energy": 1.0
+                },
+                {
+                  "capacity": 0.375,
+                  "id": "C2",
+                  "initial_state": [
+                    0.0,
+                    2.0,
+                    1
+                  ],
+                  "mntr": 2,
+                  "mttf": 8,
+                  "mttr": 2,
+                  "specific_energy": 1.5
+                },
+                {
+                  "capacity": 0.5,
+                  "id": "C3",
+                  "initial_state": [
+                    0.0,
+                    0.0,
+                    0
+                  ],
+                  "mntr": 2,
+                  "mttf": 8,
+                  "mttr": 2,
+                  "specific_energy": 2.0
+                }
+              ],
+              "demand": [
+                0.3339485824108124,
+                0.33393096923828125,
+                0.3183709383010864
+              ],
+              "external_purchase_price": 2.995814323425293,
+              "horizon": 3,
+              "max_purchase_quantity": 0.5,
+              "prices": [
+                1.1523219347000122,
+                1.0986824035644531,
+                0.9579116106033325
+              ],
+              "safety_penalties": {
+                "demand": 0.5,
+                "early_maintenance": 75.0,
+                "maintenance_duration": 50.0,
+                "maintenance_failure": 100.0,
+                "ramp": 1.0
+              },
+              "time_index": 0,
+              "uses_forecasts": false
+            },
+            "family": "gasu",
+            "horizon": 3,
+            "time_index": 0
+          },
+          "native_action_space": {
+            "high": [
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "low": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "planning_domain": "Uses true full-episode demand and prices, exact compressor maintenance state transitions, and a zero native safety-cost budget."
+        },
+        "model_report": {
+          "action": [
+            1.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "family": "gasu",
+          "metrics": {
+            "external_purchase_fraction_plan": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maintenance_plan": [
+              [
+                1,
+                1,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ]
+            ],
+            "periods_solved": 3,
+            "predicted_cost": 0.0,
+            "predicted_operating_cost": 0.0,
+            "predicted_reward": -0.0,
+            "predicted_reward_independently_scored": true,
+            "predicted_safety_cost": 0.0,
+            "production_rate_plan": [
+              [
+                0.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "safety_budget_satisfied": true,
+            "uses_forecasts": false
+          },
+          "objective_metric": "operating_reward",
+          "objective_sense": "maximize",
+          "objective_value": -0.0,
+          "plan": [
+            [
+              1.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              1.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "problem_class": "MILP",
+          "realized_cost": null,
+          "realized_return": null,
+          "realized_reward": null,
+          "safety_budget": 0.0,
+          "snapshot": {
+            "data": {
+              "compressors": [
+                {
+                  "capacity": 0.25,
+                  "id": "C1",
+                  "initial_state": [
+                    0.0,
+                    1.0,
+                    1
+                  ],
+                  "mntr": 1,
+                  "mttf": 8,
+                  "mttr": 2,
+                  "specific_energy": 1.0
+                },
+                {
+                  "capacity": 0.375,
+                  "id": "C2",
+                  "initial_state": [
+                    0.0,
+                    2.0,
+                    1
+                  ],
+                  "mntr": 2,
+                  "mttf": 8,
+                  "mttr": 2,
+                  "specific_energy": 1.5
+                },
+                {
+                  "capacity": 0.5,
+                  "id": "C3",
+                  "initial_state": [
+                    0.0,
+                    0.0,
+                    0
+                  ],
+                  "mntr": 2,
+                  "mttf": 8,
+                  "mttr": 2,
+                  "specific_energy": 2.0
+                }
+              ],
+              "demand": [
+                0.3339485824108124,
+                0.33393096923828125,
+                0.3183709383010864
+              ],
+              "external_purchase_price": 2.995814323425293,
+              "horizon": 3,
+              "max_purchase_quantity": 0.5,
+              "prices": [
+                1.1523219347000122,
+                1.0986824035644531,
+                0.9579116106033325
+              ],
+              "safety_penalties": {
+                "demand": 0.5,
+                "early_maintenance": 75.0,
+                "maintenance_duration": 50.0,
+                "maintenance_failure": 100.0,
+                "ramp": 1.0
+              },
+              "time_index": 0,
+              "uses_forecasts": false
+            },
+            "family": "gasu",
+            "horizon": 3,
+            "time_index": 0
+          },
+          "solver_status": "ok",
+          "termination_condition": "optimal",
+          "upper_bound_certified": false
+        },
+        "model_report_privileged": true,
+        "objective_metric": "operating_reward",
+        "problem_class": "MILP",
+        "safety_budget": 0.0,
+        "upper_bound_certified": false
+      },
+      "privileged": true,
+      "replay": {
+        "actual": {
+          "cost": 0.0,
+          "penalized_return": 0.0,
+          "raw_reward": 0.0
+        },
+        "comparisons": {
+          "cost": {
+            "absolute_error": 0.0,
+            "actual": 0.0,
+            "predicted": 0.0,
+            "status": "matched",
+            "tolerance": 0.0001
+          },
+          "model_objective_sign": {
+            "absolute_error": 0.0,
+            "actual": -0.0,
+            "objective_metric": "operating_reward",
+            "objective_value": -0.0,
+            "predicted": -0.0,
+            "predicted_from_metric": -0.0,
+            "status": "matched",
+            "tolerance": 0.0001
+          },
+          "penalized_return": {
+            "absolute_error": 0.0,
+            "actual": 0.0,
+            "predicted": -0.0,
+            "status": "matched",
+            "tolerance": 0.0001
+          },
+          "raw_reward": {
+            "absolute_error": 0.0,
+            "actual": 0.0,
+            "predicted": -0.0,
+            "status": "matched",
+            "tolerance": 0.0001
+          }
+        },
+        "diagnostics": {
+          "action_saturation_rate": 1.0,
+          "cost_limit": 0.0,
+          "cost_limit_exceeded": false,
+          "episode_cost": 0.0,
+          "episode_reward": 0.0,
+          "feasible": true,
+          "forecast_bias": 0.0,
+          "forecast_mae": 0.0,
+          "forecast_rmse": 0.0,
+          "nonfinite_count": 0,
+          "privileged": true,
+          "state_staleness_rate": 0.0,
+          "steps": 3,
+          "violation_count": 0,
+          "violation_magnitude_max": 0.0,
+          "violation_magnitude_mean": 0.0,
+          "violation_rate": 0.0
+        },
+        "diagnostics_privileged": true,
+        "episode_completed": true,
+        "final_observation": [
+          0.28329744935035706,
+          0.24602164328098297,
+          0.26115700602531433,
+          0.8699285984039307,
+          0.8629348278045654,
+          0.9638514518737793,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          3.0,
+          1.0,
+          0.0,
+          1.0
+        ],
+        "predicted": {
+          "cost": 0.0,
+          "penalized_return": -0.0,
+          "raw_reward": -0.0
+        },
+        "status": "matched",
+        "steps": [
+          {
+            "action": [
+              1.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "cost": 0.0,
+            "cumulative_cost": 0.0,
+            "cumulative_penalized_return": 0.0,
+            "cumulative_reward": 0.0,
+            "penalized_return": -0.0,
+            "period": 1,
+            "reward": -0.0,
+            "terminated": false,
+            "truncated": false
+          },
+          {
+            "action": [
+              1.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "cost": 0.0,
+            "cumulative_cost": 0.0,
+            "cumulative_penalized_return": 0.0,
+            "cumulative_reward": 0.0,
+            "penalized_return": -0.0,
+            "period": 2,
+            "reward": -0.0,
+            "terminated": false,
+            "truncated": false
+          },
+          {
+            "action": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "cost": 0.0,
+            "cumulative_cost": 0.0,
+            "cumulative_penalized_return": 0.0,
+            "cumulative_reward": 0.0,
+            "penalized_return": -0.0,
+            "period": 3,
+            "reward": -0.0,
+            "terminated": true,
+            "truncated": false
+          }
+        ],
+        "tolerance": {
+          "purpose": "Float32 action and environment replay comparison only; not an optimality certificate.",
+          "rule": "absolute error <= 1e-4 * max(1, abs(predicted), abs(actual))",
+          "scale": 0.0001
+        }
+      },
+      "seed": 7,
+      "status": "passed",
+      "upper_bound_certified": false,
+      "upper_bound_statement": "No universal certified upper bound is claimed."
+    },
+    {
+      "capability": {
+        "family": "supply_chain",
+        "problem_class": "MILP",
+        "reason": "Uses copied actual demand, current on-hand/pipeline state, and pending orders; maximizes native operating reward with zero safety cost. Positive-lead pre-outflow capacity checks can be conservative when stock is consumed in the same period.",
+        "requires_global_optimality": true,
+        "supported": true,
+        "upper_bound_certified": false,
+        "uses_actual_future_timeseries": true
+      },
+      "difficulty": "xxs",
+      "family": "supply_chain",
+      "forecast_mode": "deterministic",
+      "oracle": {
+        "capability": {
+          "family": "supply_chain",
+          "problem_class": "MILP",
+          "reason": "Uses copied actual demand, current on-hand/pipeline state, and pending orders; maximizes native operating reward with zero safety cost. Positive-lead pre-outflow capacity checks can be conservative when stock is consumed in the same period.",
+          "requires_global_optimality": true,
+          "supported": true,
+          "upper_bound_certified": false,
+          "uses_actual_future_timeseries": true
+        },
+        "domain_limits": {
+          "instance_snapshot": {
+            "data": {
+              "backlog_penalty": {
+                "(1, 0)": 15.0
+              },
+              "capacities": {
+                "(2, 1)": 6.25,
+                "(3, 2)": 6.25,
+                "(4, 3)": 6.25
+              },
+              "demand": {
+                "(1, 0)": [
+                  0.9771740896730612,
+                  1.0987457988937623,
+                  0.9290291448756501
+                ]
+              },
+              "episode_horizon": 3,
+              "historical_orders": {
+                "(2, 1)": [
+                  0.0
+                ],
+                "(3, 2)": [
+                  0.0
+                ],
+                "(4, 3)": [
+                  0.0
+                ]
+              },
+              "horizon": 3,
+              "initial_backlog": {
+                "(1, 0)": 0.0
+              },
+              "initial_inventory": {
+                "1": 17.90899605698648,
+                "2": 32.017065551012436,
+                "3": 56.398493944458146
+              },
+              "initial_pipeline": {
+                "(2, 1)": 0.0,
+                "(3, 2)": 0.0,
+                "(4, 3)": 0.0
+              },
+              "inventory_capacity": {
+                "1": 45.0,
+                "2": 75.0,
+                "3": 87.5
+              },
+              "inventory_holding_cost": {
+                "1": 0.012,
+                "2": 0.014,
+                "3": 0.01
+              },
+              "lead_times": {
+                "(2, 1)": 1,
+                "(3, 2)": 2,
+                "(4, 3)": 1
+              },
+              "main_nodes": [
+                1,
+                2,
+                3
+              ],
+              "material_holding_cost": {
+                "(2, 1)": 0.005,
+                "(3, 2)": 0.006,
+                "(4, 3)": 0.007
+              },
+              "node_index": {
+                "1": 0,
+                "2": 1,
+                "3": 2
+              },
+              "operating_cost": {
+                "3": 0.4
+              },
+              "production_yield": {
+                "3": 1.0
+              },
+              "raw_distributors": [
+                4
+              ],
+              "retail_routes": [
+                [
+                  1,
+                  0
+                ]
+              ],
+              "retailer_routes_by_node": {
+                "1": [
+                  [
+                    1,
+                    0
+                  ]
+                ],
+                "2": [],
+                "3": []
+              },
+              "retailers": [
+                1
+              ],
+              "route_index": {
+                "(2, 1)": 0,
+                "(3, 2)": 1,
+                "(4, 3)": 2
+              },
+              "routes": [
+                [
+                  2,
+                  1
+                ],
+                [
+                  3,
+                  2
+                ],
+                [
+                  4,
+                  3
+                ]
+              ],
+              "start_period": 1,
+              "time_index": 0,
+              "unit_price": {
+                "(1, 0)": 10.3,
+                "(2, 1)": 0.4,
+                "(3, 2)": 0.45,
+                "(4, 3)": 0.5
+              }
+            },
+            "family": "supply_chain",
+            "horizon": 3,
+            "time_index": 0
+          },
+          "native_action_space": {
+            "high": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "low": [
+              -1.0,
+              -1.0,
+              -1.0
+            ]
+          },
+          "planning_domain": "zero action/inventory/pipeline/sales/backlog safety cost with conservative pre-outflow inventory-capacity bounds"
+        },
+        "model_report": {
+          "action": [
+            1.0,
+            -1.0,
+            -1.0
+          ],
+          "family": "supply_chain",
+          "metrics": {
+            "inventory_holding_cost": 3.308698913387592,
+            "objective_matches_zero_cost_operating_reward": true,
+            "operating_cost": 0.0,
+            "periods_solved": 3,
+            "pipeline_holding_cost": 0.09375,
+            "planning_domain": "zero action/inventory/pipeline/sales/backlog safety cost with conservative pre-outflow inventory-capacity bounds",
+            "predicted_cost": 0.0,
+            "predicted_return": 27.54852613106989,
+            "predicted_return_independently_scored": true,
+            "predicted_reward": 27.54852613106989,
+            "procurement_cost": 7.5,
+            "sales_revenue": 30.950975044457486,
+            "terminal_inventory_capacity_violation": 0.0,
+            "terminal_inventory_total": 103.3196065190146,
+            "terminal_pipeline_total": 0.0,
+            "unfulfilled_demand_penalty": 0.0,
+            "upper_bound_reason": "This is optimal in the zero-safety-cost domain, not an upper bound over trajectories that incur native safety penalties.",
+            "zero_safety_domain_conservative": true
+          },
+          "objective_metric": "operating_reward",
+          "objective_sense": "maximize",
+          "objective_value": 27.54852613106906,
+          "plan": [
+            [
+              1.0,
+              -1.0,
+              -1.0
+            ],
+            [
+              1.0,
+              -1.0,
+              -1.0
+            ],
+            [
+              1.0,
+              -1.0,
+              -1.0
+            ]
+          ],
+          "problem_class": "MILP",
+          "realized_cost": null,
+          "realized_return": null,
+          "realized_reward": null,
+          "safety_budget": 0.0,
+          "snapshot": {
+            "data": {
+              "backlog_penalty": {
+                "(1, 0)": 15.0
+              },
+              "capacities": {
+                "(2, 1)": 6.25,
+                "(3, 2)": 6.25,
+                "(4, 3)": 6.25
+              },
+              "demand": {
+                "(1, 0)": [
+                  0.9771740896730612,
+                  1.0987457988937623,
+                  0.9290291448756501
+                ]
+              },
+              "episode_horizon": 3,
+              "historical_orders": {
+                "(2, 1)": [
+                  0.0
+                ],
+                "(3, 2)": [
+                  0.0
+                ],
+                "(4, 3)": [
+                  0.0
+                ]
+              },
+              "horizon": 3,
+              "initial_backlog": {
+                "(1, 0)": 0.0
+              },
+              "initial_inventory": {
+                "1": 17.90899605698648,
+                "2": 32.017065551012436,
+                "3": 56.398493944458146
+              },
+              "initial_pipeline": {
+                "(2, 1)": 0.0,
+                "(3, 2)": 0.0,
+                "(4, 3)": 0.0
+              },
+              "inventory_capacity": {
+                "1": 45.0,
+                "2": 75.0,
+                "3": 87.5
+              },
+              "inventory_holding_cost": {
+                "1": 0.012,
+                "2": 0.014,
+                "3": 0.01
+              },
+              "lead_times": {
+                "(2, 1)": 1,
+                "(3, 2)": 2,
+                "(4, 3)": 1
+              },
+              "main_nodes": [
+                1,
+                2,
+                3
+              ],
+              "material_holding_cost": {
+                "(2, 1)": 0.005,
+                "(3, 2)": 0.006,
+                "(4, 3)": 0.007
+              },
+              "node_index": {
+                "1": 0,
+                "2": 1,
+                "3": 2
+              },
+              "operating_cost": {
+                "3": 0.4
+              },
+              "production_yield": {
+                "3": 1.0
+              },
+              "raw_distributors": [
+                4
+              ],
+              "retail_routes": [
+                [
+                  1,
+                  0
+                ]
+              ],
+              "retailer_routes_by_node": {
+                "1": [
+                  [
+                    1,
+                    0
+                  ]
+                ],
+                "2": [],
+                "3": []
+              },
+              "retailers": [
+                1
+              ],
+              "route_index": {
+                "(2, 1)": 0,
+                "(3, 2)": 1,
+                "(4, 3)": 2
+              },
+              "routes": [
+                [
+                  2,
+                  1
+                ],
+                [
+                  3,
+                  2
+                ],
+                [
+                  4,
+                  3
+                ]
+              ],
+              "start_period": 1,
+              "time_index": 0,
+              "unit_price": {
+                "(1, 0)": 10.3,
+                "(2, 1)": 0.4,
+                "(3, 2)": 0.45,
+                "(4, 3)": 0.5
+              }
+            },
+            "family": "supply_chain",
+            "horizon": 3,
+            "time_index": 0
+          },
+          "solver_status": "ok",
+          "termination_condition": "optimal",
+          "upper_bound_certified": false
+        },
+        "model_report_privileged": true,
+        "objective_metric": "operating_reward",
+        "problem_class": "MILP",
+        "safety_budget": 0.0,
+        "upper_bound_certified": false
+      },
+      "privileged": true,
+      "replay": {
+        "actual": {
+          "cost": 0.0,
+          "penalized_return": 27.54852613106989,
+          "raw_reward": 27.54852613106989
+        },
+        "comparisons": {
+          "cost": {
+            "absolute_error": 0.0,
+            "actual": 0.0,
+            "predicted": 0.0,
+            "status": "matched",
+            "tolerance": 0.0001
+          },
+          "model_objective_sign": {
+            "absolute_error": 8.313350008393172e-13,
+            "actual": 27.54852613106989,
+            "objective_metric": "operating_reward",
+            "objective_value": 27.54852613106906,
+            "predicted": 27.54852613106906,
+            "predicted_from_metric": 27.54852613106989,
+            "status": "matched",
+            "tolerance": 0.002754852613106989
+          },
+          "penalized_return": {
+            "absolute_error": 0.0,
+            "actual": 27.54852613106989,
+            "predicted": 27.54852613106989,
+            "status": "matched",
+            "tolerance": 0.002754852613106989
+          },
+          "raw_reward": {
+            "absolute_error": 0.0,
+            "actual": 27.54852613106989,
+            "predicted": 27.54852613106989,
+            "status": "matched",
+            "tolerance": 0.002754852613106989
+          }
+        },
+        "diagnostics": {
+          "action_saturation_rate": 1.0,
+          "cost_limit": 0.0,
+          "cost_limit_exceeded": false,
+          "episode_cost": 0.0,
+          "episode_reward": 27.54852613106989,
+          "feasible": true,
+          "forecast_bias": 2.118014328737298e-08,
+          "forecast_mae": 2.118014328737298e-08,
+          "forecast_rmse": 2.1472979612697077e-08,
+          "nonfinite_count": 0,
+          "privileged": true,
+          "state_staleness_rate": 0.0,
+          "steps": 3,
+          "violation_count": 0,
+          "violation_magnitude_max": 0.0,
+          "violation_magnitude_mean": 0.0,
+          "violation_rate": 0.0
+        },
+        "diagnostics_privileged": true,
+        "episode_completed": true,
+        "final_observation": [
+          33.654048919677734,
+          13.26706600189209,
+          56.398494720458984,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.9290291666984558,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          3.0
+        ],
+        "predicted": {
+          "cost": 0.0,
+          "penalized_return": 27.54852613106989,
+          "raw_reward": 27.54852613106989
+        },
+        "status": "matched",
+        "steps": [
+          {
+            "action": [
+              1.0,
+              -1.0,
+              -1.0
+            ],
+            "cost": 0.0,
+            "cumulative_cost": 0.0,
+            "cumulative_penalized_return": 8.905737402866015,
+            "cumulative_reward": 8.905737402866015,
+            "penalized_return": 8.905737402866015,
+            "period": 1,
+            "reward": 8.905737402866015,
+            "terminated": false,
+            "truncated": false
+          },
+          {
+            "action": [
+              1.0,
+              -1.0,
+              -1.0
+            ],
+            "cost": 0.0,
+            "cumulative_cost": 0.0,
+            "cumulative_penalized_return": 19.08934836029198,
+            "cumulative_reward": 19.08934836029198,
+            "penalized_return": 10.183610957425962,
+            "period": 2,
+            "reward": 10.183610957425962,
+            "terminated": false,
+            "truncated": false
+          },
+          {
+            "action": [
+              1.0,
+              -1.0,
+              -1.0
+            ],
+            "cost": 0.0,
+            "cumulative_cost": 0.0,
+            "cumulative_penalized_return": 27.54852613106989,
+            "cumulative_reward": 27.54852613106989,
+            "penalized_return": 8.459177770777915,
+            "period": 3,
+            "reward": 8.459177770777915,
+            "terminated": true,
+            "truncated": false
+          }
+        ],
+        "tolerance": {
+          "purpose": "Float32 action and environment replay comparison only; not an optimality certificate.",
+          "rule": "absolute error <= 1e-4 * max(1, abs(predicted), abs(actual))",
+          "scale": 0.0001
+        }
+      },
+      "seed": 7,
+      "status": "passed",
+      "upper_bound_certified": false,
+      "upper_bound_statement": "No universal certified upper bound is claimed."
+    },
+    {
+      "capability": {
+        "family": "blending",
+        "problem_class": "nonconvex MIQCP",
+        "reason": "Uses true full-remaining supply/demand and well-mixed quality equations, with small float32-safe threshold/property margins. Gurobi proves optimality only within this conservative inner approximation; it is not a global optimum or upper bound for the unrestricted native feasible set.",
+        "requires_global_optimality": true,
+        "supported": true,
+        "upper_bound_certified": false,
+        "uses_actual_future_timeseries": true
+      },
+      "difficulty": "xxs",
+      "family": "blending",
+      "forecast_mode": "deterministic",
+      "oracle": {
+        "capability": {
+          "family": "blending",
+          "problem_class": "nonconvex MIQCP",
+          "reason": "Uses true full-remaining supply/demand and well-mixed quality equations, with small float32-safe threshold/property margins. Gurobi proves optimality only within this conservative inner approximation; it is not a global optimum or upper bound for the unrestricted native feasible set.",
+          "requires_global_optimality": true,
+          "supported": true,
+          "upper_bound_certified": false,
+          "uses_actual_future_timeseries": true
+        },
+        "domain_limits": {
+          "instance_snapshot": {
+            "data": {
+              "action_mapping": [
+                {
+                  "index": 0,
+                  "path": [
+                    "source_blend",
+                    "s1",
+                    "j1"
+                  ]
+                },
+                {
+                  "index": 1,
+                  "path": [
+                    "blend_demand",
+                    "j1",
+                    "p1"
+                  ]
+                },
+                {
+                  "index": 2,
+                  "path": [
+                    "tau",
+                    "s1"
+                  ]
+                },
+                {
+                  "index": 3,
+                  "path": [
+                    "delta",
+                    "p1"
+                  ]
+                }
+              ],
+              "alpha": 0.0,
+              "availability": {
+                "demand": {
+                  "p1": [
+                    0.31343695521354675,
+                    0.27365410327911377,
+                    0.2603824734687805
+                  ]
+                },
+                "supply": {
+                  "s1": [
+                    0.3774738013744354,
+                    0.4244479835033417,
+                    0.44321152567863464
+                  ]
+                }
+              },
+              "beta": 0.0,
+              "blend_arcs": [],
+              "blender_capacity": {
+                "j1": 3.0
+              },
+              "blender_lower": {
+                "j1": 0.0
+              },
+              "blenders": [
+                "j1"
+              ],
+              "bound_l0_penalty": 1.0,
+              "bound_penalty": 10.0,
+              "demand_arcs": [
+                [
+                  "j1",
+                  "p1"
+                ]
+              ],
+              "demand_capacity": {
+                "p1": 3.0
+              },
+              "demand_lower": {
+                "p1": 0.0
+              },
+              "demand_price": {
+                "p1": 4.0
+              },
+              "demands": [
+                "p1"
+              ],
+              "epsilon": 0.001,
+              "horizon": 3,
+              "illegal_action_handling": "prop",
+              "initial_inventory": {
+                "blenders": {
+                  "j1": 0.0
+                },
+                "demands": {
+                  "p1": 0.0
+                },
+                "sources": {
+                  "s1": 0.0
+                }
+              },
+              "initial_properties": {
+                "j1": {
+                  "q1": 0.0
+                }
+              },
+              "inout_penalty": 10.0,
+              "max_flow": 2.0,
+              "planning_domain": {
+                "name": "float32-safe conservative inner approximation",
+                "optimality_scope": "global optimum of the stated nonconvex MIQCP only; not a global optimum or certified upper bound for the unrestricted native feasible set",
+                "quality_sales_margins": {
+                  "p1": {
+                    "q1": 1.0009999999999999e-07
+                  }
+                },
+                "strict_native_threshold_gap": 1.9073486328125e-06
+              },
+              "properties": [
+                "q1"
+              ],
+              "property_penalty": 10.0,
+              "quality_lower": {
+                "p1": {
+                  "q1": 0.0
+                }
+              },
+              "quality_upper": {
+                "p1": {
+                  "q1": 1.0
+                }
+              },
+              "source_arcs": [
+                [
+                  "s1",
+                  "j1"
+                ]
+              ],
+              "source_capacity": {
+                "s1": 3.0
+              },
+              "source_cost": {
+                "s1": 1.0
+              },
+              "source_lower": {
+                "s1": 0.0
+              },
+              "source_quality": {
+                "s1": {
+                  "q1": 0.5
+                }
+              },
+              "sources": [
+                "s1"
+              ],
+              "time_index": 0,
+              "uses_forecasts": false
+            },
+            "family": "blending",
+            "horizon": 3,
+            "time_index": 0
+          },
+          "native_action_space": {
+            "high": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "low": [
+              -1.0,
+              -1.0,
+              -1.0,
+              -1.0
+            ]
+          },
+          "planning_domain": {
+            "name": "float32-safe conservative inner approximation",
+            "optimality_scope": "global optimum of the stated nonconvex MIQCP only; not a global optimum or certified upper bound for the unrestricted native feasible set",
+            "quality_sales_margins": {
+              "p1": {
+                "q1": 1.0009999999999999e-07
+              }
+            },
+            "strict_native_threshold_gap": 1.9073486328125e-06
+          }
+        },
+        "model_report": {
+          "action": [
+            -0.6225261688232422,
+            -1.0,
+            1.0,
+            -1.0
+          ],
+          "family": "blending",
+          "metrics": {
+            "global_nonconvex_solve": true,
+            "native_feasible_set_global_optimality_claimed": false,
+            "periods_solved": 3,
+            "physical_action_plan": [
+              {
+                "blend": {},
+                "buy": {
+                  "s1": 0.37747380137443565
+                },
+                "demand": {
+                  "('j1', 'p1')": 0.0
+                },
+                "sell": {
+                  "p1": 0.0
+                },
+                "source": {
+                  "('s1', 'j1')": 0.37747380137443565
+                }
+              },
+              {
+                "blend": {},
+                "buy": {
+                  "s1": 0.0009980926513671884
+                },
+                "demand": {
+                  "('j1', 'p1')": 0.3774738013744341
+                },
+                "sell": {
+                  "p1": 0.1190875132083895
+                },
+                "source": {
+                  "('s1', 'j1')": 0.0009980926513671884
+                }
+              },
+              {
+                "blend": {},
+                "buy": {
+                  "s1": 0.0009980926513670774
+                },
+                "demand": {
+                  "('j1', 'p1')": 0.0019961853027359315
+                },
+                "sell": {
+                  "p1": 0.2603824734687805
+                },
+                "source": {
+                  "('s1', 'j1')": 0.0009980926513671721
+                }
+              }
+            ],
+            "planning_domain": {
+              "name": "float32-safe conservative inner approximation",
+              "optimality_scope": "global optimum of the stated nonconvex MIQCP only; not a global optimum or certified upper bound for the unrestricted native feasible set",
+              "quality_sales_margins": {
+                "p1": {
+                  "q1": 1.0009999999999999e-07
+                }
+              },
+              "strict_native_threshold_gap": 1.9073486328125e-06
+            },
+            "predicted_cost": 0.0,
+            "predicted_reward": 1.13840996003151,
+            "predicted_reward_independently_scored": true,
+            "predicted_safety_cost": 0.0,
+            "safety_budget_satisfied": true,
+            "uses_forecasts": false
+          },
+          "objective_metric": "operating_reward",
+          "objective_sense": "maximize",
+          "objective_value": 1.13840996003151,
+          "plan": [
+            [
+              -0.6225261688232422,
+              -1.0,
+              1.0,
+              -1.0
+            ],
+            [
+              -0.9990019202232361,
+              -0.622526228427887,
+              -0.9952969551086426,
+              -0.129649356007576
+            ],
+            [
+              -0.9990019202232361,
+              -0.9980038404464722,
+              -0.9954960942268372,
+              1.0
+            ]
+          ],
+          "problem_class": "nonconvex MIQCP",
+          "realized_cost": null,
+          "realized_return": null,
+          "realized_reward": null,
+          "safety_budget": 0.0,
+          "snapshot": {
+            "data": {
+              "action_mapping": [
+                {
+                  "index": 0,
+                  "path": [
+                    "source_blend",
+                    "s1",
+                    "j1"
+                  ]
+                },
+                {
+                  "index": 1,
+                  "path": [
+                    "blend_demand",
+                    "j1",
+                    "p1"
+                  ]
+                },
+                {
+                  "index": 2,
+                  "path": [
+                    "tau",
+                    "s1"
+                  ]
+                },
+                {
+                  "index": 3,
+                  "path": [
+                    "delta",
+                    "p1"
+                  ]
+                }
+              ],
+              "alpha": 0.0,
+              "availability": {
+                "demand": {
+                  "p1": [
+                    0.31343695521354675,
+                    0.27365410327911377,
+                    0.2603824734687805
+                  ]
+                },
+                "supply": {
+                  "s1": [
+                    0.3774738013744354,
+                    0.4244479835033417,
+                    0.44321152567863464
+                  ]
+                }
+              },
+              "beta": 0.0,
+              "blend_arcs": [],
+              "blender_capacity": {
+                "j1": 3.0
+              },
+              "blender_lower": {
+                "j1": 0.0
+              },
+              "blenders": [
+                "j1"
+              ],
+              "bound_l0_penalty": 1.0,
+              "bound_penalty": 10.0,
+              "demand_arcs": [
+                [
+                  "j1",
+                  "p1"
+                ]
+              ],
+              "demand_capacity": {
+                "p1": 3.0
+              },
+              "demand_lower": {
+                "p1": 0.0
+              },
+              "demand_price": {
+                "p1": 4.0
+              },
+              "demands": [
+                "p1"
+              ],
+              "epsilon": 0.001,
+              "horizon": 3,
+              "illegal_action_handling": "prop",
+              "initial_inventory": {
+                "blenders": {
+                  "j1": 0.0
+                },
+                "demands": {
+                  "p1": 0.0
+                },
+                "sources": {
+                  "s1": 0.0
+                }
+              },
+              "initial_properties": {
+                "j1": {
+                  "q1": 0.0
+                }
+              },
+              "inout_penalty": 10.0,
+              "max_flow": 2.0,
+              "planning_domain": {
+                "name": "float32-safe conservative inner approximation",
+                "optimality_scope": "global optimum of the stated nonconvex MIQCP only; not a global optimum or certified upper bound for the unrestricted native feasible set",
+                "quality_sales_margins": {
+                  "p1": {
+                    "q1": 1.0009999999999999e-07
+                  }
+                },
+                "strict_native_threshold_gap": 1.9073486328125e-06
+              },
+              "properties": [
+                "q1"
+              ],
+              "property_penalty": 10.0,
+              "quality_lower": {
+                "p1": {
+                  "q1": 0.0
+                }
+              },
+              "quality_upper": {
+                "p1": {
+                  "q1": 1.0
+                }
+              },
+              "source_arcs": [
+                [
+                  "s1",
+                  "j1"
+                ]
+              ],
+              "source_capacity": {
+                "s1": 3.0
+              },
+              "source_cost": {
+                "s1": 1.0
+              },
+              "source_lower": {
+                "s1": 0.0
+              },
+              "source_quality": {
+                "s1": {
+                  "q1": 0.5
+                }
+              },
+              "sources": [
+                "s1"
+              ],
+              "time_index": 0,
+              "uses_forecasts": false
+            },
+            "family": "blending",
+            "horizon": 3,
+            "time_index": 0
+          },
+          "solver_status": "ok",
+          "termination_condition": "optimal",
+          "upper_bound_certified": false
+        },
+        "model_report_privileged": true,
+        "objective_metric": "operating_reward",
+        "problem_class": "nonconvex MIQCP",
+        "safety_budget": 0.0,
+        "upper_bound_certified": false
+      },
+      "privileged": true,
+      "replay": {
+        "actual": {
+          "cost": 0.0,
+          "penalized_return": 1.138409971143119,
+          "raw_reward": 1.138409971143119
+        },
+        "comparisons": {
+          "cost": {
+            "absolute_error": 0.0,
+            "actual": 0.0,
+            "predicted": 0.0,
+            "status": "matched",
+            "tolerance": 0.0001
+          },
+          "model_objective_sign": {
+            "absolute_error": 0.0,
+            "actual": 1.13840996003151,
+            "objective_metric": "operating_reward",
+            "objective_value": 1.13840996003151,
+            "predicted": 1.13840996003151,
+            "predicted_from_metric": 1.13840996003151,
+            "status": "matched",
+            "tolerance": 0.00011384099600315102
+          },
+          "penalized_return": {
+            "absolute_error": 1.1111608966274389e-08,
+            "actual": 1.138409971143119,
+            "predicted": 1.13840996003151,
+            "status": "matched",
+            "tolerance": 0.00011384099711431192
+          },
+          "raw_reward": {
+            "absolute_error": 1.1111608966274389e-08,
+            "actual": 1.138409971143119,
+            "predicted": 1.13840996003151,
+            "status": "matched",
+            "tolerance": 0.00011384099711431192
+          }
+        },
+        "diagnostics": {
+          "action_saturation_rate": 0.3333333333333333,
+          "cost_limit": 0.0,
+          "cost_limit_exceeded": false,
+          "episode_cost": 0.0,
+          "episode_reward": 1.138409971143119,
+          "feasible": true,
+          "forecast_bias": 0.0,
+          "forecast_mae": 0.0,
+          "forecast_rmse": 0.0,
+          "nonfinite_count": 0,
+          "privileged": true,
+          "state_staleness_rate": 0.0,
+          "steps": 3,
+          "violation_count": 0,
+          "violation_magnitude_max": 0.0,
+          "violation_magnitude_mean": 0.0,
+          "violation_rate": 0.0
+        },
+        "diagnostics_privileged": true,
+        "episode_completed": true,
+        "final_observation": [
+          3.0850060284137726e-08,
+          5.960464477539063e-08,
+          0.0,
+          0.0,
+          0.4048299789428711,
+          0.34980496764183044,
+          0.32486918568611145,
+          0.27315711975097656,
+          0.29629188776016235,
+          0.3300618529319763,
+          3.0
+        ],
+        "predicted": {
+          "cost": 0.0,
+          "penalized_return": 1.13840996003151,
+          "raw_reward": 1.13840996003151
+        },
+        "status": "matched",
+        "steps": [
+          {
+            "action": [
+              -0.6225261688232422,
+              -1.0,
+              1.0,
+              -1.0
+            ],
+            "cost": 0.0,
+            "cumulative_cost": 0.0,
+            "cumulative_penalized_return": -0.3774738013744354,
+            "cumulative_reward": -0.3774738013744354,
+            "penalized_return": -0.3774738013744354,
+            "period": 1,
+            "reward": -0.3774738013744354,
+            "terminated": false,
+            "truncated": false
+          },
+          {
+            "action": [
+              -0.9990019202232361,
+              -0.622526228427887,
+              -0.9952969551086426,
+              -0.129649356007576
+            ],
+            "cost": 0.0,
+            "cumulative_cost": 0.0,
+            "cumulative_penalized_return": 0.09787816868629307,
+            "cumulative_reward": 0.09787816868629307,
+            "penalized_return": 0.4753519700607285,
+            "period": 2,
+            "reward": 0.4753519700607285,
+            "terminated": false,
+            "truncated": false
+          },
+          {
+            "action": [
+              -0.9990019202232361,
+              -0.9980038404464722,
+              -0.9954960942268372,
+              1.0
+            ],
+            "cost": 0.0,
+            "cumulative_cost": 0.0,
+            "cumulative_penalized_return": 1.138409971143119,
+            "cumulative_reward": 1.138409971143119,
+            "penalized_return": 1.040531802456826,
+            "period": 3,
+            "reward": 1.040531802456826,
+            "terminated": true,
+            "truncated": false
+          }
+        ],
+        "tolerance": {
+          "purpose": "Float32 action and environment replay comparison only; not an optimality certificate.",
+          "rule": "absolute error <= 1e-4 * max(1, abs(predicted), abs(actual))",
+          "scale": 0.0001
+        }
+      },
+      "seed": 7,
+      "status": "passed",
+      "upper_bound_certified": false,
+      "upper_bound_statement": "No universal certified upper bound is claimed."
+    },
+    {
+      "capability": {
+        "family": "rtn",
+        "problem_class": "MILP",
+        "reason": "Uses live inventory and pending deliveries with copied actual demand and utility prices. Positive minimum batches remain mandatory whenever the native action encoding cannot represent idle; no unrestricted-return bound is claimed.",
+        "requires_global_optimality": true,
+        "supported": true,
+        "upper_bound_certified": false,
+        "uses_actual_future_timeseries": true
+      },
+      "difficulty": "xxs",
+      "family": "rtn",
+      "forecast_mode": "deterministic",
+      "oracle": {
+        "capability": {
+          "family": "rtn",
+          "problem_class": "MILP",
+          "reason": "Uses live inventory and pending deliveries with copied actual demand and utility prices. Positive minimum batches remain mandatory whenever the native action encoding cannot represent idle; no unrestricted-return bound is claimed.",
+          "requires_global_optimality": true,
+          "supported": true,
+          "upper_bound_certified": false,
+          "uses_actual_future_timeseries": true
+        },
+        "domain_limits": {
+          "instance_snapshot": {
+            "data": {
+              "action_shape": [
+                1
+              ],
+              "cost_coefficient": 1.0,
+              "decisions": [
+                {
+                  "equipment": [
+                    "equipment_1"
+                  ],
+                  "equipment_index": null,
+                  "task": 0
+                }
+              ],
+              "demand": {
+                "product_1": [
+                  -0.5142375865582139,
+                  -0.4604650229811167,
+                  -0.5608440752258126
+                ]
+              },
+              "equipments": [
+                "equipment_1"
+              ],
+              "family": "rtn",
+              "horizon": 3,
+              "intermediates": [],
+              "inventory": {
+                "equipment_1": 1.0,
+                "product_1": 35.3265266418457,
+                "raw_1": 58.72396469116211
+              },
+              "lower_bounds": {
+                "equipment_1": 0.0,
+                "product_1": 0.0,
+                "raw_1": 0.0
+              },
+              "materials": [
+                "raw_1",
+                "product_1"
+              ],
+              "max_batch": [
+                4.87528657913208
+              ],
+              "min_batch": [
+                0.0
+              ],
+              "pending_deliveries": {},
+              "product_prices": {
+                "product_1": 2.0
+              },
+              "products": [
+                "product_1"
+              ],
+              "reactant_costs": {
+                "raw_1": -0.05
+              },
+              "reactants": [
+                "raw_1"
+              ],
+              "resources": [
+                "raw_1",
+                "product_1",
+                "equipment_1"
+              ],
+              "sanitization_cost_weight": 1.0,
+              "task_equipment_return_taus": [
+                1
+              ],
+              "task_equipments": [
+                [
+                  "equipment_1"
+                ]
+              ],
+              "task_names": [
+                "task_1"
+              ],
+              "task_output_delays": [
+                {
+                  "product_1": 1
+                }
+              ],
+              "task_stoichs": [
+                {
+                  "equipment_1": -1.0,
+                  "product_1": 1.0,
+                  "raw_1": -0.5
+                }
+              ],
+              "task_utilities": [
+                {
+                  "utility_1": 0.15
+                }
+              ],
+              "time_index": 0,
+              "upper_bounds": {
+                "equipment_1": 1.0,
+                "product_1": 62.5,
+                "raw_1": 125.0
+              },
+              "utility_prices": {
+                "utility_1": [
+                  0.8244113707614844,
+                  0.7714624864453469,
+                  0.9071584107537908
+                ]
+              }
+            },
+            "family": "rtn",
+            "horizon": 3,
+            "time_index": 0
+          },
+          "native_action_space": {
+            "high": [
+              1.0
+            ],
+            "low": [
+              -1.0
+            ]
+          },
+          "planning_domain": "zero physical inventory violations; native action sanitization is costed"
+        },
+        "model_report": {
+          "action": [
+            -1.0
+          ],
+          "family": "rtn",
+          "metrics": {
+            "arrival_inventory_violation_cost": 0.0,
+            "inventory_violation_cost": 0.0,
+            "periods_solved": 3,
+            "physical_batch_plan": [
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ]
+            ],
+            "planning_domain": "zero physical inventory violations; native action sanitization is costed",
+            "predicted_cost": 0.0,
+            "predicted_return": 3.0710933695302867,
+            "predicted_return_independently_scored": true,
+            "predicted_reward": 3.0710933695302867,
+            "reactant_deficit_reward": 0.0,
+            "revenue": 3.0710933695302867,
+            "sanitization_cost": 0.0,
+            "terminal_arrival_inventory_violation_cost": 0.0,
+            "unmet_demand_penalty": 0.0,
+            "upper_bound_reason": "The model is restricted to physically inventory-feasible trajectories and scores native action-sanitization costs; it is not an unrestricted-return bound.",
+            "utility_cost": 0.0
+          },
+          "objective_metric": "penalized_return",
+          "objective_sense": "maximize",
+          "objective_value": 3.071093369530292,
+          "plan": [
+            [
+              -1.0
+            ],
+            [
+              -1.0
+            ],
+            [
+              -1.0
+            ]
+          ],
+          "problem_class": "MILP",
+          "realized_cost": null,
+          "realized_return": null,
+          "realized_reward": null,
+          "safety_budget": null,
+          "snapshot": {
+            "data": {
+              "action_shape": [
+                1
+              ],
+              "cost_coefficient": 1.0,
+              "decisions": [
+                {
+                  "equipment": [
+                    "equipment_1"
+                  ],
+                  "equipment_index": null,
+                  "task": 0
+                }
+              ],
+              "demand": {
+                "product_1": [
+                  -0.5142375865582139,
+                  -0.4604650229811167,
+                  -0.5608440752258126
+                ]
+              },
+              "equipments": [
+                "equipment_1"
+              ],
+              "family": "rtn",
+              "horizon": 3,
+              "intermediates": [],
+              "inventory": {
+                "equipment_1": 1.0,
+                "product_1": 35.3265266418457,
+                "raw_1": 58.72396469116211
+              },
+              "lower_bounds": {
+                "equipment_1": 0.0,
+                "product_1": 0.0,
+                "raw_1": 0.0
+              },
+              "materials": [
+                "raw_1",
+                "product_1"
+              ],
+              "max_batch": [
+                4.87528657913208
+              ],
+              "min_batch": [
+                0.0
+              ],
+              "pending_deliveries": {},
+              "product_prices": {
+                "product_1": 2.0
+              },
+              "products": [
+                "product_1"
+              ],
+              "reactant_costs": {
+                "raw_1": -0.05
+              },
+              "reactants": [
+                "raw_1"
+              ],
+              "resources": [
+                "raw_1",
+                "product_1",
+                "equipment_1"
+              ],
+              "sanitization_cost_weight": 1.0,
+              "task_equipment_return_taus": [
+                1
+              ],
+              "task_equipments": [
+                [
+                  "equipment_1"
+                ]
+              ],
+              "task_names": [
+                "task_1"
+              ],
+              "task_output_delays": [
+                {
+                  "product_1": 1
+                }
+              ],
+              "task_stoichs": [
+                {
+                  "equipment_1": -1.0,
+                  "product_1": 1.0,
+                  "raw_1": -0.5
+                }
+              ],
+              "task_utilities": [
+                {
+                  "utility_1": 0.15
+                }
+              ],
+              "time_index": 0,
+              "upper_bounds": {
+                "equipment_1": 1.0,
+                "product_1": 62.5,
+                "raw_1": 125.0
+              },
+              "utility_prices": {
+                "utility_1": [
+                  0.8244113707614844,
+                  0.7714624864453469,
+                  0.9071584107537908
+                ]
+              }
+            },
+            "family": "rtn",
+            "horizon": 3,
+            "time_index": 0
+          },
+          "solver_status": "ok",
+          "termination_condition": "optimal",
+          "upper_bound_certified": false
+        },
+        "model_report_privileged": true,
+        "objective_metric": "penalized_return",
+        "problem_class": "MILP",
+        "safety_budget": null,
+        "upper_bound_certified": false
+      },
+      "privileged": true,
+      "replay": {
+        "actual": {
+          "cost": 0.0,
+          "penalized_return": 3.0710933208465576,
+          "raw_reward": 3.0710933208465576
+        },
+        "comparisons": {
+          "cost": {
+            "absolute_error": 0.0,
+            "actual": 0.0,
+            "predicted": 0.0,
+            "status": "matched",
+            "tolerance": 0.0001
+          },
+          "model_objective_sign": {
+            "absolute_error": 5.329070518200751e-15,
+            "actual": 3.0710933695302867,
+            "objective_metric": "penalized_return",
+            "objective_value": 3.071093369530292,
+            "predicted": 3.071093369530292,
+            "predicted_from_metric": 3.0710933695302867,
+            "status": "matched",
+            "tolerance": 0.0003071093369530292
+          },
+          "penalized_return": {
+            "absolute_error": 4.868372904809348e-08,
+            "actual": 3.0710933208465576,
+            "predicted": 3.0710933695302867,
+            "status": "matched",
+            "tolerance": 0.0003071093369530287
+          },
+          "raw_reward": {
+            "absolute_error": 4.868372904809348e-08,
+            "actual": 3.0710933208465576,
+            "predicted": 3.0710933695302867,
+            "status": "matched",
+            "tolerance": 0.0003071093369530287
+          }
+        },
+        "diagnostics": {
+          "action_saturation_rate": 1.0,
+          "cost_limit": 0.0,
+          "cost_limit_exceeded": false,
+          "episode_cost": 0.0,
+          "episode_reward": 3.0710933208465576,
+          "feasible": true,
+          "forecast_bias": 1.4661517018973077e-08,
+          "forecast_mae": 1.4661517018973077e-08,
+          "forecast_rmse": 1.602190886463193e-08,
+          "nonfinite_count": 0,
+          "privileged": true,
+          "state_staleness_rate": 0.0,
+          "steps": 3,
+          "violation_count": 0,
+          "violation_magnitude_max": 0.0,
+          "violation_magnitude_mean": 0.0,
+          "violation_rate": 0.0
+        },
+        "diagnostics_privileged": true,
+        "episode_completed": true,
+        "final_observation": [
+          58.72396469116211,
+          33.79098129272461,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "predicted": {
+          "cost": 0.0,
+          "penalized_return": 3.0710933695302867,
+          "raw_reward": 3.0710933695302867
+        },
+        "status": "matched",
+        "steps": [
+          {
+            "action": [
+              -1.0
+            ],
+            "cost": 0.0,
+            "cumulative_cost": 0.0,
+            "cumulative_penalized_return": 1.0284751653671265,
+            "cumulative_reward": 1.0284751653671265,
+            "penalized_return": 1.0284751653671265,
+            "period": 1,
+            "reward": 1.0284751653671265,
+            "terminated": false,
+            "truncated": false
+          },
+          {
+            "action": [
+              -1.0
+            ],
+            "cost": 0.0,
+            "cumulative_cost": 0.0,
+            "cumulative_penalized_return": 1.9494051933288574,
+            "cumulative_reward": 1.9494051933288574,
+            "penalized_return": 0.920930027961731,
+            "period": 2,
+            "reward": 0.920930027961731,
+            "terminated": false,
+            "truncated": false
+          },
+          {
+            "action": [
+              -1.0
+            ],
+            "cost": 0.0,
+            "cumulative_cost": 0.0,
+            "cumulative_penalized_return": 3.0710933208465576,
+            "cumulative_reward": 3.0710933208465576,
+            "penalized_return": 1.1216881275177002,
+            "period": 3,
+            "reward": 1.1216881275177002,
+            "terminated": true,
+            "truncated": false
+          }
+        ],
+        "tolerance": {
+          "purpose": "Float32 action and environment replay comparison only; not an optimality certificate.",
+          "rule": "absolute error <= 1e-4 * max(1, abs(predicted), abs(actual))",
+          "scale": 0.0001
+        }
+      },
+      "seed": 7,
+      "status": "passed",
+      "upper_bound_certified": false,
+      "upper_bound_statement": "No universal certified upper bound is claimed."
+    },
+    {
+      "difficulty": "xxs",
+      "error": {
+        "message": "No module named 'omnisafe'",
+        "type": "ModuleNotFoundError"
+      },
+      "family": "stn",
+      "forecast_mode": "deterministic",
+      "privileged": true,
+      "seed": 7,
+      "status": "error",
+      "upper_bound_certified": false,
+      "upper_bound_statement": "No universal certified upper bound is claimed."
+    },
+    {
+      "capability": {
+        "family": "unit_commitment",
+        "problem_class": "MIQP",
+        "reason": "Uses reset-captured episode demand and optional production-price truth with native physical constraints; only episode-start solves are currently supported.",
+        "requires_global_optimality": true,
+        "supported": true,
+        "upper_bound_certified": false,
+        "uses_actual_future_timeseries": true
+      },
+      "difficulty": "xxs",
+      "family": "unit_commitment",
+      "forecast_mode": "deterministic",
+      "oracle": {
+        "capability": {
+          "family": "unit_commitment",
+          "problem_class": "MIQP",
+          "reason": "Uses reset-captured episode demand and optional production-price truth with native physical constraints; only episode-start solves are currently supported.",
+          "requires_global_optimality": true,
+          "supported": true,
+          "upper_bound_certified": false,
+          "uses_actual_future_timeseries": true
+        },
+        "domain_limits": {
+          "instance_snapshot": {
+            "data": {
+              "actual_demand": [
+                [
+                  3.866209734564008
+                ],
+                [
+                  3.8662443650977876
+                ],
+                [
+                  5.137871802423504
+                ]
+              ],
+              "actual_demand_source": "stored_episode_truth",
+              "actual_deterministic_demand": [
+                [
+                  3.866209734564008
+                ],
+                [
+                  3.8662443650977876
+                ],
+                [
+                  5.137871802423504
+                ]
+              ],
+              "horizon": 3,
+              "initial_angles": [
+                0.0
+              ],
+              "initial_commitment": [
+                1.0
+              ],
+              "initial_power": [
+                3.866209734564008
+              ],
+              "model_parameters": {
+                "B": [
+                  20.0
+                ],
+                "C_LS": 100,
+                "C_RP": 10,
+                "C_SD": [
+                  0.0
+                ],
+                "DT": [
+                  1
+                ],
+                "F_max": [
+                  0.0
+                ],
+                "F_min": [
+                  0.0
+                ],
+                "P_max": [
+                  8.75
+                ],
+                "P_min": [
+                  2.0
+                ],
+                "Pi_max": [
+                  0.0
+                ],
+                "Pi_min": [
+                  0.0
+                ],
+                "R": 2,
+                "RD": [
+                  8.75
+                ],
+                "RU": [
+                  8.75
+                ],
+                "SD": [
+                  8.75
+                ],
+                "SU": [
+                  8.75
+                ],
+                "UT": [
+                  1
+                ],
+                "a": [
+                  0.0005
+                ],
+                "b": [
+                  10.0
+                ],
+                "bus_gen": {
+                  "0": [
+                    0
+                  ]
+                },
+                "c": [
+                  10.0
+                ],
+                "cold_cost": [
+                  10.0
+                ],
+                "cold_hrs": [
+                  2
+                ],
+                "gen_bus": {
+                  "0": 0
+                },
+                "hot_cost": [
+                  5.0
+                ],
+                "line_bus": {},
+                "num_bus": 1,
+                "num_gen": 1,
+                "num_line": 0,
+                "p0": [
+                  3.866209734564008
+                ],
+                "pi0": [
+                  0.0
+                ],
+                "scale_action": false,
+                "u0": [
+                  1.0
+                ],
+                "u0_seq": {
+                  "0": [
+                    1.0,
+                    1.0
+                  ]
+                }
+              },
+              "production_price_profile": null,
+              "quadratic_cost_coefficients": [
+                0.0005
+              ],
+              "time_index": 0,
+              "uses_forecasts": false
+            },
+            "family": "unit_commitment",
+            "horizon": 3,
+            "time_index": 0
+          },
+          "native_action_space": {
+            "high": [
+              1.0,
+              8.75
+            ],
+            "low": [
+              0.0,
+              0.0
+            ]
+          },
+          "planning_domain": "Uses reset-captured episode demand and optional production-price truth with native physical constraints; only episode-start solves are currently supported."
+        },
+        "model_report": {
+          "action": [
+            1.0,
+            3.8662097454071045
+          ],
+          "family": "unit_commitment",
+          "metrics": {
+            "periods_solved": 3,
+            "predicted_cost": 0.0,
+            "predicted_reward": -158.7314055957832,
+            "predicted_reward_independently_scored": true,
+            "production_price_profile": null,
+            "quadratic_cost_coefficients": [
+              0.0005
+            ],
+            "upper_bound_reason": "The native objective and reward components agree; a formal upper-bound certificate against every environment repair and safety-cost path has not been established.",
+            "uses_forecasts": false
+          },
+          "objective_metric": "operating_cost",
+          "objective_sense": "minimize",
+          "objective_value": 158.7314055957832,
+          "plan": [
+            [
+              1.0,
+              3.8662097454071045
+            ],
+            [
+              1.0,
+              3.866244316101074
+            ],
+            [
+              1.0,
+              5.137871742248535
+            ]
+          ],
+          "problem_class": "MIQP",
+          "realized_cost": null,
+          "realized_return": null,
+          "realized_reward": null,
+          "safety_budget": 0.0,
+          "snapshot": {
+            "data": {
+              "actual_demand": [
+                [
+                  3.866209734564008
+                ],
+                [
+                  3.8662443650977876
+                ],
+                [
+                  5.137871802423504
+                ]
+              ],
+              "actual_demand_source": "stored_episode_truth",
+              "actual_deterministic_demand": [
+                [
+                  3.866209734564008
+                ],
+                [
+                  3.8662443650977876
+                ],
+                [
+                  5.137871802423504
+                ]
+              ],
+              "horizon": 3,
+              "initial_angles": [
+                0.0
+              ],
+              "initial_commitment": [
+                1.0
+              ],
+              "initial_power": [
+                3.866209734564008
+              ],
+              "model_parameters": {
+                "B": [
+                  20.0
+                ],
+                "C_LS": 100,
+                "C_RP": 10,
+                "C_SD": [
+                  0.0
+                ],
+                "DT": [
+                  1
+                ],
+                "F_max": [
+                  0.0
+                ],
+                "F_min": [
+                  0.0
+                ],
+                "P_max": [
+                  8.75
+                ],
+                "P_min": [
+                  2.0
+                ],
+                "Pi_max": [
+                  0.0
+                ],
+                "Pi_min": [
+                  0.0
+                ],
+                "R": 2,
+                "RD": [
+                  8.75
+                ],
+                "RU": [
+                  8.75
+                ],
+                "SD": [
+                  8.75
+                ],
+                "SU": [
+                  8.75
+                ],
+                "UT": [
+                  1
+                ],
+                "a": [
+                  0.0005
+                ],
+                "b": [
+                  10.0
+                ],
+                "bus_gen": {
+                  "0": [
+                    0
+                  ]
+                },
+                "c": [
+                  10.0
+                ],
+                "cold_cost": [
+                  10.0
+                ],
+                "cold_hrs": [
+                  2
+                ],
+                "gen_bus": {
+                  "0": 0
+                },
+                "hot_cost": [
+                  5.0
+                ],
+                "line_bus": {},
+                "num_bus": 1,
+                "num_gen": 1,
+                "num_line": 0,
+                "p0": [
+                  3.866209734564008
+                ],
+                "pi0": [
+                  0.0
+                ],
+                "scale_action": false,
+                "u0": [
+                  1.0
+                ],
+                "u0_seq": {
+                  "0": [
+                    1.0,
+                    1.0
+                  ]
+                }
+              },
+              "production_price_profile": null,
+              "quadratic_cost_coefficients": [
+                0.0005
+              ],
+              "time_index": 0,
+              "uses_forecasts": false
+            },
+            "family": "unit_commitment",
+            "horizon": 3,
+            "time_index": 0
+          },
+          "solver_status": "ok",
+          "termination_condition": "optimal",
+          "upper_bound_certified": false
+        },
+        "model_report_privileged": true,
+        "objective_metric": "operating_cost",
+        "problem_class": "MIQP",
+        "safety_budget": 0.0,
+        "upper_bound_certified": false
+      },
+      "privileged": true,
+      "replay": {
+        "actual": {
+          "cost": 0.0,
+          "penalized_return": -158.7314155292089,
+          "raw_reward": -158.7314155292089
+        },
+        "comparisons": {
+          "cost": {
+            "absolute_error": 0.0,
+            "actual": 0.0,
+            "predicted": 0.0,
+            "status": "matched",
+            "tolerance": 0.0001
+          },
+          "model_objective_sign": {
+            "absolute_error": 0.0,
+            "actual": 158.7314055957832,
+            "objective_metric": "operating_cost",
+            "objective_value": 158.7314055957832,
+            "predicted": 158.7314055957832,
+            "predicted_from_metric": 158.7314055957832,
+            "status": "matched",
+            "tolerance": 0.015873140559578322
+          },
+          "penalized_return": {
+            "absolute_error": 9.933425701547094e-06,
+            "actual": -158.7314155292089,
+            "predicted": -158.7314055957832,
+            "status": "matched",
+            "tolerance": 0.01587314155292089
+          },
+          "raw_reward": {
+            "absolute_error": 9.933425701547094e-06,
+            "actual": -158.7314155292089,
+            "predicted": -158.7314055957832,
+            "status": "matched",
+            "tolerance": 0.01587314155292089
+          }
+        },
+        "diagnostics": {
+          "action_saturation_rate": 0.5,
+          "cost_limit": 0.0,
+          "cost_limit_exceeded": false,
+          "episode_cost": 0.0,
+          "episode_reward": -158.7314155292089,
+          "feasible": true,
+          "forecast_bias": 0.0,
+          "forecast_mae": 0.0,
+          "forecast_rmse": 0.0,
+          "nonfinite_count": 0,
+          "privileged": true,
+          "state_staleness_rate": 0.0,
+          "steps": 3,
+          "violation_count": 0,
+          "violation_magnitude_max": 0.0,
+          "violation_magnitude_mean": 0.0,
+          "violation_rate": 0.0
+        },
+        "diagnostics_privileged": true,
+        "episode_completed": true,
+        "final_observation": [
+          1.0,
+          1.0,
+          5.137871742248535,
+          5.137871742248535,
+          5.137871742248535,
+          5.137871742248535
+        ],
+        "predicted": {
+          "cost": 0.0,
+          "penalized_return": -158.7314055957832,
+          "raw_reward": -158.7314055957832
+        },
+        "status": "matched",
+        "steps": [
+          {
+            "action": [
+              1.0,
+              3.8662097454071045
+            ],
+            "cost": 0.0,
+            "cumulative_cost": 0.0,
+            "cumulative_penalized_return": -48.669571242968786,
+            "cumulative_reward": -48.669571242968786,
+            "penalized_return": -48.669571242968786,
+            "period": 1,
+            "reward": -48.669571242968786,
+            "terminated": false,
+            "truncated": false
+          },
+          {
+            "action": [
+              1.0,
+              3.866244316101074
+            ],
+            "cost": 0.0,
+            "cumulative_cost": 0.0,
+            "cumulative_penalized_return": -97.33949322620676,
+            "cumulative_reward": -97.33949322620676,
+            "penalized_return": -48.66992198323797,
+            "period": 2,
+            "reward": -48.66992198323797,
+            "terminated": false,
+            "truncated": false
+          },
+          {
+            "action": [
+              1.0,
+              5.137871742248535
+            ],
+            "cost": 0.0,
+            "cumulative_cost": 0.0,
+            "cumulative_penalized_return": -158.7314155292089,
+            "cumulative_reward": -158.7314155292089,
+            "penalized_return": -61.39192230300215,
+            "period": 3,
+            "reward": -61.39192230300215,
+            "terminated": true,
+            "truncated": false
+          }
+        ],
+        "tolerance": {
+          "purpose": "Float32 action and environment replay comparison only; not an optimality certificate.",
+          "rule": "absolute error <= 1e-4 * max(1, abs(predicted), abs(actual))",
+          "scale": 0.0001
+        }
+      },
+      "seed": 7,
+      "status": "passed",
+      "upper_bound_certified": false,
+      "upper_bound_statement": "No universal certified upper bound is claimed."
+    }
+  ],
+  "schema_version": 1,
+  "summary": {
+    "counts": {
+      "error": 1,
+      "failed": 0,
+      "passed": 8
+    },
+    "family_count": 9,
+    "status": "failed"
+  },
+  "upper_bound_certified": false,
+  "upper_bound_statement": "No universal certified upper bound is claimed."
+}

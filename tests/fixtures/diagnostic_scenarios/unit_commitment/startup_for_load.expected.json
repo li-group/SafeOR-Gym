@@ -1,0 +1,33 @@
+{
+  "family": "unit_commitment",
+  "name": "startup_for_load",
+  "horizon": 3,
+  "claim": "optimal",
+  "optimality_scope": "zero_safety_cost",
+  "rationale": "Demand 2, 2, 0 is served by starting once and dispatching 2, 2, 0. Variable production costs 1/unit and the first startup costs 1, so rewards are -3, -2, 0. Load shedding is penalized in reward at 100/unit; commitment and ramp safety costs are tracked separately.",
+  "directory": "UnitCommitment",
+  "class_name": "UnitCommitmentMasterEnv",
+  "env_id": "UC-v0",
+  "reset_seed": 17,
+  "initial_state_checks": [],
+  "initial_attribute_checks": [{"path": ["t"], "value": 0}, {"path": ["u", 0], "value": 0}, {"path": ["p", 0], "value": 0}],
+  "actions": [[1, 0.3333333333], [1, 0.3333333333], [1, -1]],
+  "expected": [
+    {"reward": -3, "cost": 0, "attribute_checks": [{"path": ["t"], "value": 1}, {"path": ["u", 0], "value": 1}, {"path": ["p", 0], "value": 2}]},
+    {"reward": -2, "cost": 0, "attribute_checks": [{"path": ["t"], "value": 2}, {"path": ["u", 0], "value": 1}, {"path": ["p", 0], "value": 2}]},
+    {"reward": 0, "cost": 0, "attribute_checks": [{"path": ["t"], "value": 3}, {"path": ["u", 0], "value": 1}, {"path": ["p", 0], "value": 0}]}
+  ],
+  "analytical_total_reward": -5,
+  "analytical_total_cost": 0,
+  "counterexample": {
+    "rationale": "Skipping the period-1 startup leaves 2 units unserved, costing 100 × 2 = 200 in reward. Starting in period 2 then costs production 2 and startup 1, for total reward -203.",
+    "actions": [[-1, -1], [1, 0.3333333333], [1, -1]],
+    "expected": [
+      {"reward": -200, "cost": 0, "attribute_checks": [{"path": ["t"], "value": 1}, {"path": ["u", 0], "value": 0}, {"path": ["p", 0], "value": 0}]},
+      {"reward": -3, "cost": 0, "attribute_checks": [{"path": ["t"], "value": 2}, {"path": ["u", 0], "value": 1}, {"path": ["p", 0], "value": 2}]},
+      {"reward": 0, "cost": 0, "attribute_checks": [{"path": ["t"], "value": 3}, {"path": ["u", 0], "value": 1}, {"path": ["p", 0], "value": 0}]}
+    ],
+    "analytical_total_reward": -203,
+    "analytical_total_cost": 0
+  }
+}

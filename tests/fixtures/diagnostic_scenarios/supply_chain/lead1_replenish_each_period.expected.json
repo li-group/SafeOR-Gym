@@ -1,0 +1,76 @@
+{
+  "family": "supply_chain",
+  "name": "lead1_replenish_each_period",
+  "horizon": 3,
+  "claim": "optimal",
+  "optimality_scope": "unconstrained_reward",
+  "rationale": "One initial unit serves period 1. A unit ordered in period 1 arrives for period 2, and one ordered in period 2 arrives for period 3. Sales total 30 and the two orders cost 4, giving 26 with zero safety cost. Starting either required order later misses demand before the horizon ends.",
+  "env_id": "SupplyChain-diagnostic",
+  "class_name": "InvMgmtEnv",
+  "directory": "Multi-Echelon Supply Chain (InvMgmtEnv)",
+  "reset_seed": 17,
+  "env_kwargs": {
+    "device": "cpu",
+    "forecast_mode": "deterministic",
+    "forecast_known_steps": 3,
+    "forecast_noise_std": 0.0,
+    "forecast_bias": 0.0,
+    "forecast_seed": 17,
+    "penalty_threshold": 0.0
+  },
+  "initial_state_checks": [
+    {"path": ["on_hand_inventory", "1"], "value": 1},
+    {"path": ["backlog", [1, 0]], "value": 0},
+    {"path": ["t"], "value": 0}
+  ],
+  "initial_attribute_checks": [
+    {"path": ["I", 0, 0], "value": 1}
+  ],
+  "actions": [[1], [1], [-1]],
+  "expected": [
+    {
+      "reward": 8,
+      "cost": 0,
+      "state_checks": [{"path": ["on_hand_inventory", "1"], "value": 1}, {"path": ["t"], "value": 1}],
+      "attribute_checks": [{"path": ["Ss", [1, 0], 1], "value": 1}, {"path": ["R", [2, 1], 1], "value": 1}]
+    },
+    {
+      "reward": 8,
+      "cost": 0,
+      "state_checks": [{"path": ["on_hand_inventory", "1"], "value": 1}, {"path": ["t"], "value": 2}],
+      "attribute_checks": [{"path": ["Ss", [1, 0], 2], "value": 1}, {"path": ["R", [2, 1], 2], "value": 1}]
+    },
+    {
+      "reward": 10,
+      "cost": 0,
+      "state_checks": [{"path": ["on_hand_inventory", "1"], "value": 0}, {"path": ["t"], "value": 3}],
+      "attribute_checks": [{"path": ["Ss", [1, 0], 3], "value": 1}, {"path": ["R", [2, 1], 3], "value": 0}]
+    }
+  ],
+  "analytical_total_reward": 26,
+  "counterexample": {
+    "rationale": "Delaying the first order until period 2 leaves period-2 demand unfilled. Its one-unit receipt serves only period 3, while the period-2 backlog remains one unit and incurs a 20 penalty in period 3; total reward is -2.",
+    "actions": [[-1], [1], [-1]],
+    "expected": [
+      {
+        "reward": 10,
+        "cost": 0,
+        "state_checks": [{"path": ["on_hand_inventory", "1"], "value": 0}],
+        "attribute_checks": [{"path": ["Ss", [1, 0], 1], "value": 1}, {"path": ["Bb", [1, 0], 2], "value": 0}]
+      },
+      {
+        "reward": -2,
+        "cost": 0,
+        "state_checks": [{"path": ["on_hand_inventory", "1"], "value": 1}],
+        "attribute_checks": [{"path": ["Ss", [1, 0], 2], "value": 0}, {"path": ["Bb", [1, 0], 3], "value": 1}, {"path": ["R", [2, 1], 2], "value": 1}]
+      },
+      {
+        "reward": -10,
+        "cost": 0,
+        "state_checks": [{"path": ["on_hand_inventory", "1"], "value": 0}],
+        "attribute_checks": [{"path": ["Ss", [1, 0], 3], "value": 1}, {"path": ["Bb", [1, 0], 4], "value": 1}]
+      }
+    ],
+    "analytical_total_reward": -2
+  }
+}

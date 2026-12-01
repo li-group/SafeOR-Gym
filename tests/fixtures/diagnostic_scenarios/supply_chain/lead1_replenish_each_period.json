@@ -1,0 +1,35 @@
+{
+  "env_init_cfgs": {
+    "T": 3,
+    "lookahead_horizon": 3,
+    "num_markets": 1,
+    "num_retailers": 1,
+    "num_distributors": 0,
+    "num_producers": 0,
+    "num_raw_distributors": 1,
+    "initial_inv": {"1": 1},
+    "inventory_holding_cost": {"1": 0},
+    "unit_price": {"(1,0)": 10, "(2,1)": 2},
+    "material_holding_cost": {"(2,1)": 0},
+    "lead_times": {"(2,1)": 1},
+    "operating_cost": {},
+    "production_yield": {},
+    "unfulfilled_utility_penalty": {"(1,0)": 20},
+    "demand_parameters": {
+      "mean": 1,
+      "std": 0,
+      "p": 0.7,
+      "seed": 17,
+      "forecast_mode": "deterministic",
+      "forecast_known_steps": 3,
+      "forecast_noise_std": 0,
+      "forecast_bias": 0,
+      "forecast_seed": 17
+    },
+    "inv_capacity": {"1": 5},
+    "reordering_route_capacity": {"(2,1)": 1},
+    "penalty_threshold": 0.0,
+    "j_in": {"1": [2]},
+    "j_out": {"2": [1]}
+  }
+}

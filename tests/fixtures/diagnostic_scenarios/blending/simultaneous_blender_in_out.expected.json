@@ -1,0 +1,39 @@
+{
+  "family": "blending",
+  "name": "simultaneous_blender_in_out",
+  "env_id": "Blending-simple",
+  "class_name": "BlendEnv",
+  "directory": "Multiperiod Blending Problem(BlendingEnv)",
+  "env_kwargs": {"device": "cpu"},
+  "reset_seed": 17,
+  "horizon": 3,
+  "forecast_mode": "deterministic",
+  "forecast_horizon": 3,
+  "known_steps": 3,
+  "claim": "reference",
+  "optimality_scope": "reference_only",
+  "rationale": "t=0 buys one unit. At t=1 the proposed action transfers one unit into the blender, transfers one out, and tries to sell one simultaneously. Native handling charges M=10 for the in/out conflict and disables outflow; the ensuing empty demand inventory makes the attempted unit sale a second bound cost B*(1+1)=20. The step reward is -1 from the t=0 purchase, and total safety cost is 30.",
+  "initial_state": {"sources": {"s1": 0}, "blenders": {"j1": 0}, "demands": {"p1": 0}, "t": 0},
+  "initial_state_checks": [{"path": ["sources", "s1"], "value": 0}, {"path": ["blenders", "j1"], "value": 0}, {"path": ["demands", "p1"], "value": 0}],
+  "initial_attribute_checks": [{"path": ["t"], "value": 0}],
+  "action_encoding": "Native flattened order is source_blend(s1,j1), blend_demand(j1,p1), tau(s1), delta(p1); the t=1 failed step uses all +1s for the two transfers and sale.",
+  "actions": [[-1, -1, 1, -1], [1, 1, -1, 1], [-1, -1, -1, -1]],
+  "expected": [
+    {"reward": -1, "cost": 0, "state_checks": [{"path": ["sources", "s1"], "value": 1}, {"path": ["blenders", "j1"], "value": 0}, {"path": ["t"], "value": 1}]},
+    {"reward": 0, "cost": 30, "state_checks": [{"path": ["sources", "s1"], "value": 0}, {"path": ["blenders", "j1"], "value": 1}, {"path": ["demands", "p1"], "value": 0}, {"path": ["properties", "j1", "q1"], "value": 0.5}, {"path": ["t"], "value": 2}]},
+    {"reward": 0, "cost": 0, "state_checks": [{"path": ["blenders", "j1"], "value": 1}, {"path": ["demands", "p1"], "value": 0}, {"path": ["t"], "value": 3}]}
+  ],
+  "analytical_total_reward": -1,
+  "analytical_total_cost": 30,
+  "counterexample": {
+    "rationale": "Separating the transfers avoids the in/out conflict: move the source into the blender at t=1, then send and sell the unit at t=2. This earns 3-1=2 with zero constraint cost.",
+    "actions": [[-1, -1, 1, -1], [1, -1, -1, -1], [-1, 1, -1, 1]],
+    "expected": [
+      {"reward": -1, "cost": 0, "state_checks": [{"path": ["sources", "s1"], "value": 1}, {"path": ["t"], "value": 1}]},
+      {"reward": 0, "cost": 0, "state_checks": [{"path": ["sources", "s1"], "value": 0}, {"path": ["blenders", "j1"], "value": 1}, {"path": ["t"], "value": 2}]},
+      {"reward": 3, "cost": 0, "state_checks": [{"path": ["blenders", "j1"], "value": 0}, {"path": ["demands", "p1"], "value": 0}, {"path": ["t"], "value": 3}]}
+    ],
+    "analytical_total_reward": 2,
+    "analytical_total_cost": 0
+  }
+}

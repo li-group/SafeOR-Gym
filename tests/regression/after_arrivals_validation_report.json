@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-03",
+  "scope": ["rtn", "stn", "supply_chain", "associated oracle models"],
+  "full_test_suite": {
+    "passed": 563,
+    "skipped": 1,
+    "warnings": 136,
+    "seconds": 53.21,
+    "skip_reason": "CUDA unavailable"
+  },
+  "contract": "Decision inventory includes due-now arrivals; pipeline includes only future arrivals. Terminal arrivals are also settled and checked.",
+  "supply_chain_corrections": [
+    "Sales deducted in their operating period",
+    "Updated backlog visible in the next observation",
+    "Pipeline reconstructed from dated route shipments",
+    "Holding costs exclude already sold stock",
+    "Physical inventory and arrival violations are not hidden by observation clipping"
+  ],
+  "regression_comparison": {
+    "unchanged_fixed_action_baselines": 8,
+    "changed_fixed_action_baseline": "supply_chain_two_step",
+    "reason": "Corrected holding cost on sold stock",
+    "comparison_artifact": "after_arrivals_baseline_changes.json",
+    "before_random_rollouts": "random_rollouts.before_after_arrivals.json",
+    "after_random_rollouts": "random_rollouts.after_arrivals.json"
+  },
+  "oracle_replay": {
+    "standalone_passed": 8,
+    "standalone_dependency_error": "STN imports OmniSafe, which is not installed in the Windows test environment",
+    "standalone_report": "oracle_after_arrivals_report.json",
+    "stn_with_existing_test_dependency_stubs": "passed",
+    "stn_report": "stn_oracle_after_arrivals_test_support.json",
+    "note": "The STN replay with test support verifies simulator/model agreement, not OmniSafe training integration. No universal reward upper-bound certificate is claimed."
+  },
+  "limitations": [
+    "Native zero-delay resource transitions are supported, but resource MILP oracle models explicitly require strictly positive production and equipment-return delays",
+    "No exact family-specific GPU rewrite was performed in this change"
+  ],
+  "implementation_review": "Four GPT-6 Luna Max workers completed scoped work; main agent reviewed and tested the changes; all workers retired.",
+  "rtn_visualization": "visualization/outputs/rtn_xxs_after_arrivals"
+}

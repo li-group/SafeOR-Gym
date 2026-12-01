@@ -1,0 +1,31 @@
+{
+  "date": "2026-10-03",
+  "change": "Move world implementations from SafeOR_Gym to environments and group policies by type",
+  "package_build": {
+    "wheel_build_succeeded": true,
+    "canonical_exports_verified": true,
+    "family_policy_modules_packaged": 36,
+    "native_json_configurations_packaged": 27
+  },
+  "cpu_test_suite": {
+    "command": "python -m pytest -q --maxfail=3 --disable-warnings",
+    "passed": 326,
+    "skipped": 1,
+    "expected_failures": 1,
+    "failed": 0,
+    "skip_reason": "CUDA unavailable locally",
+    "expected_failure": "Preexisting blending configuration-error handling expected failure, unchanged"
+  },
+  "rollout_baseline": {
+    "file": "tests/regression/rollout_baselines.json",
+    "previous_sha256": "77DCBABF38F704B1A5B2AF51B337EF12B4968C4ECDB60FE14BD88CC4721C9596",
+    "previous_hash_recovered_after_reversing_path_rename": true,
+    "modified_fields": [
+      "cases.rtn_easy_zero.provenance.fixture",
+      "cases.stn_easy_zero.provenance.fixture",
+      "cases.supply_chain_two_step.provenance.fixture"
+    ],
+    "numeric_values_modified": false,
+    "comparison": "All nine deterministic rollout snapshots match after fixture path migration"
+  }
+}

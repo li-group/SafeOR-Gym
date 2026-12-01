@@ -1,0 +1,33 @@
+{
+  "env_init_cfgs": {
+    "illegal_act_handling": "none",
+    "T": 2,
+    "MAXFLOW": 2,
+    "window_len": 2,
+    "tau0": {"s1": {"0": 2, "1": 0, "2": 0}},
+    "delta0": {"p1": {"0": 0, "1": 2, "2": 0}},
+    "sigma": {"s1": {"q1": 0.5}},
+    "sigma_lb": {"p1": {"q1": 0}},
+    "sigma_ub": {"p1": {"q1": 1}},
+    "s_inv_lb": {"s1": 0},
+    "s_inv_ub": {"s1": 2},
+    "d_inv_lb": {"p1": 0},
+    "d_inv_ub": {"p1": 2},
+    "b_inv_lb": {"j1": 0},
+    "b_inv_ub": {"j1": 2},
+    "betaT_d": {"p1": 4},
+    "betaT_s": {"s1": 1},
+    "action_sample": {
+      "source_blend": {"s1": {"j1": 1}},
+      "blend_blend": {},
+      "blend_demand": {"j1": {"p1": 1}},
+      "tau": {"s1": 1},
+      "delta": {"p1": 1}
+    },
+    "connections": {
+      "source_blend": {"s1": ["j1"]},
+      "blend_blend": {"j1": []},
+      "blend_demand": {"j1": ["p1"]}
+    }
+  }
+}

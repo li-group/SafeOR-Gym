@@ -1,0 +1,31 @@
+{
+  "validation_date": "2026-10-03",
+  "full_suite": {
+    "passed": 405,
+    "skipped": 1,
+    "expected_failures": 0,
+    "warnings": 85,
+    "elapsed_seconds": 41.41
+  },
+  "solver_backed_oracle_suite": {"passed": 10, "solver": "Gurobi"},
+  "removed_sources": [
+    "algorithms/random_agent.py",
+    "algorithms/rtn_milp_algo.py",
+    "algorithms/uc_milp_algo.py",
+    "algorithms/base_algo.py"
+  ],
+  "oracle_builtin_families": ["rtn", "unit_commitment"],
+  "oracle_explicitly_unsupported_families": ["asu", "blending", "gasu", "gtep", "grid_storage", "stn", "supply_chain"],
+  "upper_bound_certified": false,
+  "oracle_limitations": [
+    "RTN requires representable inactive tasks and restricts the optimization to penalty-free physical trajectories",
+    "UC solves from episode start and replays its offline plan; it does not reconstruct live commitment history for mid-episode solves",
+    "UC legacy resampling-normal mode has no stored realized future and is rejected",
+    "Quadratic UC costs are solved as MIQP, not mislabeled as MILP"
+  ],
+  "measured_oracle_rollouts": "milp_oracle_replay_report.json",
+  "saved_rollout_baselines_sha256": "6DC8B0F57A7EBE7476D5CBA330D2FAF6D8FD55DD3EEAE21E1CB6D60E14107BCD",
+  "saved_rollout_baselines_unchanged": true,
+  "user_testing_script_unchanged": true,
+  "real_omnisafe_training": "Not run locally"
+}

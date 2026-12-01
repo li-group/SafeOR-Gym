@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-03",
+  "historical_baseline": "rollout_baselines.before_episode_series.json",
+  "prior_baseline_sha256": "6DC8B0F57A7EBE7476D5CBA330D2FAF6D8FD55DD3EEAE21E1CB6D60E14107BCD",
+  "cases_compared": 9,
+  "rewards_costs_physical_states_and_visualization_unchanged": true,
+  "changed_cases": [
+    "rtn_easy_zero",
+    "stn_easy_zero",
+    "unit_commitment_v0"
+  ],
+  "reason": "RTN/STN hide demand beyond the configured horizon and append bounded visible utility-price forecasts. UC defaults to three visible periods instead of four, with terminal padding from the fixed episode series.",
+  "differences": [
+    "$.cases.rtn_easy_zero.result.final_state.observation: expected 44 items, got 50",
+    "$.cases.rtn_easy_zero.result.final_state.observation[34]: expected -14.403258323669434, got 0.0 (absolute delta 14.4032583237 exceeds atol + rtol*|expected| = 1.54032583237e-05)",
+    "$.cases.rtn_easy_zero.result.final_state.observation[39]: expected -10.0, got 0.0 (absolute delta 10 exceeds atol + rtol*|expected| = 1.1e-05)",
+    "$.cases.stn_easy_zero.result.final_state.observation: expected 44 items, got 50",
+    "$.cases.stn_easy_zero.result.final_state.observation[34]: expected -14.403258323669434, got 0.0 (absolute delta 14.4032583237 exceeds atol + rtol*|expected| = 1.54032583237e-05)",
+    "$.cases.stn_easy_zero.result.final_state.observation[39]: expected -10.0, got 0.0 (absolute delta 10 exceeds atol + rtol*|expected| = 1.1e-05)",
+    "$.cases.unit_commitment_v0.result.final_state.observation: expected 40 items, got 35",
+    "$.cases.unit_commitment_v0.result.final_state.observation[28]: expected 303.0, got 191.0 (absolute delta 112 exceeds atol + rtol*|expected| = 0.000304)",
+    "$.cases.unit_commitment_v0.result.final_state.observation[29]: expected 263.0, got 191.0 (absolute delta 72 exceeds atol + rtol*|expected| = 0.000264)",
+    "$.cases.unit_commitment_v0.result.final_state.observation[30]: expected 416.0, got 300.0 (absolute delta 116 exceeds atol + rtol*|expected| = 0.000417)",
+    "$.cases.unit_commitment_v0.result.final_state.observation[31]: expected 302.0, got 0.0 (absolute delta 302 exceeds atol + rtol*|expected| = 0.000303)",
+    "$.cases.unit_commitment_v0.result.final_state.observation[32]: expected 328.0, got 0.0 (absolute delta 328 exceeds atol + rtol*|expected| = 0.000329)",
+    "$.cases.unit_commitment_v0.result.final_state.observation[33]: expected 234.0, got 0.0 (absolute delta 234 exceeds atol + rtol*|expected| = 0.000235)",
+    "$.cases.unit_commitment_v0.result.final_state.observation[34]: expected 357.0, got 0.0 (absolute delta 357 exceeds atol + rtol*|expected| = 0.000358)"
+  ]
+}

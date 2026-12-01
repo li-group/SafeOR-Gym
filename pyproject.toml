@@ -7,17 +7,32 @@ name = "safeor-gym"
 version = "0.1.0"
 description = "SafeOR-Gym: Safe RL benchmark environments for operations research problems."
 readme = "README.md"
-requires-python = ">=3.8"
+requires-python = ">=3.10"
+dependencies = [
+  "gymnasium>=0.28.1,<2",
+  "matplotlib>=3.7",
+  "numpy>=1.24",
+  "pillow",
+  "ply>=3.11",
+  "pyomo>=6.7",
+  "pyyaml>=6",
+  "scipy>=1.10",
+  "torch>=2.1",
+]
 
 
 [project.optional-dependencies]
-# Only include if some envs truly require these at runtime
-
-
-analysis = [
-  "matplotlib",
-  "pandas",
+forecasting = [
+  "statsmodels>=0.14",
 ]
+# Only include if some envs truly require these at runtime
+multiagent = [
+  "pettingzoo>=1.24,<2",
+  "statsmodels>=0.14",
+]
+
+
+analysis = ["pandas"]
 
 dev = [
   "pytest",
@@ -28,3 +43,14 @@ dev = [
 
 [tool.setuptools.packages.find]
 where = ["."]
+include = ["environments*", "algorithms*", "visualization*"]
+
+[tool.setuptools.package-data]
+environments = [
+    "envs/**/*.json",
+    "envs/**/*.csv",
+    "envs/**/*.yaml",
+    "envs/**/*.yml",
+    "seed_configs/*.json",
+]
+algorithms = ["seed_configs/*.json"]

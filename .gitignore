@@ -1,3 +1,7 @@
+# Benchmark run artifacts (share separately from source)
+/output/
+/slurm-*.out
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
@@ -130,6 +134,7 @@ celerybeat.pid
 # Environments
 .env
 .venv
+.venv-tests/
 env/
 venv/
 ENV/

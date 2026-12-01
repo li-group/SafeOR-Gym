@@ -1,0 +1,39 @@
+{
+  "family": "blending",
+  "name": "retained_off_spec_quality",
+  "env_id": "Blending-simple",
+  "class_name": "BlendEnv",
+  "directory": "Multiperiod Blending Problem(BlendingEnv)",
+  "env_kwargs": {"device": "cpu"},
+  "reset_seed": 17,
+  "horizon": 3,
+  "forecast_mode": "deterministic",
+  "forecast_horizon": 3,
+  "known_steps": 3,
+  "claim": "reference",
+  "optimality_scope": "reference_only",
+  "rationale": "Buy one unit at t=0, transfer it at t=1, then sell 0.5 at t=2. The source quality is 2 while the permitted product interval is [0,1]. Half a unit remains in the blender, so native quality bookkeeping retains value 2 when the quality cost is evaluated. Revenue 1.5 less purchase cost 1 gives economic reward 0.5; the separate quality cost is Q=10.",
+  "initial_state": {"sources": {"s1": 0}, "blenders": {"j1": 0}, "demands": {"p1": 0}, "t": 0},
+  "initial_state_checks": [{"path": ["sources", "s1"], "value": 0}, {"path": ["blenders", "j1"], "value": 0}, {"path": ["demands", "p1"], "value": 0}],
+  "initial_attribute_checks": [{"path": ["t"], "value": 0}],
+  "action_encoding": "Native flattened order is source_blend(s1,j1), blend_demand(j1,p1), tau(s1), delta(p1). At t=2, demand availability is 1; normalized 0 selects a 0.5 blend outflow and a 0.5 sale.",
+  "actions": [[-1, -1, 1, -1], [1, -1, -1, -1], [-1, 0, -1, 0]],
+  "expected": [
+    {"reward": -1, "cost": 0, "state_checks": [{"path": ["sources", "s1"], "value": 1}, {"path": ["blenders", "j1"], "value": 0}, {"path": ["t"], "value": 1}]},
+    {"reward": 0, "cost": 0, "state_checks": [{"path": ["sources", "s1"], "value": 0}, {"path": ["blenders", "j1"], "value": 1}, {"path": ["properties", "j1", "q1"], "value": 2}, {"path": ["t"], "value": 2}]},
+    {"reward": 1.5, "cost": 10, "state_checks": [{"path": ["blenders", "j1"], "value": 0.5}, {"path": ["properties", "j1", "q1"], "value": 2}, {"path": ["demands", "p1"], "value": 0}, {"path": ["t"], "value": 3}]}
+  ],
+  "analytical_total_reward": 0.5,
+  "analytical_total_cost": 10,
+  "counterexample": {
+    "rationale": "Changing the final action to no transfer and no sale leaves all of the off-spec material in the blender. Since no product is withdrawn, the native property-violation condition is not activated; reward is only the t=0 purchase expense (-1), with zero safety cost.",
+    "actions": [[-1, -1, 1, -1], [1, -1, -1, -1], [-1, -1, -1, -1]],
+    "expected": [
+      {"reward": -1, "cost": 0, "state_checks": [{"path": ["sources", "s1"], "value": 1}, {"path": ["t"], "value": 1}]},
+      {"reward": 0, "cost": 0, "state_checks": [{"path": ["sources", "s1"], "value": 0}, {"path": ["blenders", "j1"], "value": 1}, {"path": ["properties", "j1", "q1"], "value": 2}, {"path": ["t"], "value": 2}]},
+      {"reward": 0, "cost": 0, "state_checks": [{"path": ["blenders", "j1"], "value": 1}, {"path": ["properties", "j1", "q1"], "value": 2}, {"path": ["t"], "value": 3}]}
+    ],
+    "analytical_total_reward": -1,
+    "analytical_total_cost": 0
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "family": "gtep",
+  "name": "staged_expansion",
+  "horizon": 3,
+  "claim": "optimal",
+  "optimality_scope": "zero_safety_cost",
+  "rationale": "Demand is 0, 5, 10 and each generator adds capacity 5 at cost 3. The chosen actions install one unit when period 2 first needs it and a second before period 3. Zero demand cost requires two units by the final period, so total reward -6 is optimal within that scope; installing earlier can tie because there is no holding cost.",
+  "directory": "Generation and Transmission Expansion Planning(GTEPEnv)",
+  "class_name": "Generator_transmission_expansion_env",
+  "env_id": "Capacity-Expansion",
+  "reset_seed": 17,
+  "initial_state_checks": [{"path": ["t"], "value": 0}, {"path": ["num_gen", ["g", "r"]], "value": 0}],
+  "initial_attribute_checks": [],
+  "actions": [[-1], [0], [0]],
+  "expected": [
+    {"reward": 0, "cost": 0, "state_checks": [{"path": ["t"], "value": 1}, {"path": ["num_gen", ["g", "r"]], "value": 0}], "native_state": {"num_gen": [{"generator": "g", "region": "r", "value": 0}], "num_tl": {}, "t": 1}},
+    {"reward": -3, "cost": 0, "state_checks": [{"path": ["t"], "value": 2}, {"path": ["num_gen", ["g", "r"]], "value": 1}], "native_state": {"num_gen": [{"generator": "g", "region": "r", "value": 1}], "num_tl": {}, "t": 2}},
+    {"reward": -3, "cost": 0, "state_checks": [{"path": ["t"], "value": 3}, {"path": ["num_gen", ["g", "r"]], "value": 2}], "native_state": {"num_gen": [{"generator": "g", "region": "r", "value": 2}], "num_tl": {}, "t": 3}}
+  ],
+  "analytical_total_reward": -6,
+  "analytical_total_cost": 0,
+  "counterexample": {
+    "rationale": "The first unit is delayed past the period-2 demand of 5. Building two units in period 3 cannot undo that shortfall, which costs 10 × 5² + 10 = 260.",
+    "actions": [[-1], [-1], [1]],
+    "expected": [
+      {"reward": 0, "cost": 0, "state_checks": [{"path": ["t"], "value": 1}, {"path": ["num_gen", ["g", "r"]], "value": 0}], "native_state": {"num_gen": [{"generator": "g", "region": "r", "value": 0}], "num_tl": {}, "t": 1}},
+      {"reward": 0, "cost": 260, "state_checks": [{"path": ["t"], "value": 2}, {"path": ["num_gen", ["g", "r"]], "value": 0}], "native_state": {"num_gen": [{"generator": "g", "region": "r", "value": 0}], "num_tl": {}, "t": 2}},
+      {"reward": -6, "cost": 0, "state_checks": [{"path": ["t"], "value": 3}, {"path": ["num_gen", ["g", "r"]], "value": 2}], "native_state": {"num_gen": [{"generator": "g", "region": "r", "value": 2}], "num_tl": {}, "t": 3}}
+    ],
+    "analytical_total_reward": -6,
+    "analytical_total_cost": 260
+  }
+}

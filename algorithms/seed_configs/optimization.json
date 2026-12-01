@@ -1,0 +1,7 @@
+{
+  "agent": "optimization",
+  "learning": {},
+  "execution": {
+    "action_sampling": {"seed": 2, "vary_by": ["run", "split", "episode", "trial"]}
+  }
+}

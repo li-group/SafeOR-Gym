@@ -1,0 +1,1381 @@
+{
+  "cases": {
+    "asu_tiny": {
+      "provenance": {
+        "environment": "Production Scheduling in Air Separation Unit / ASUEnv",
+        "fixture": "tests/fixtures/process/asu_tiny.json",
+        "policy": "24 explicit all-zero production-point actions",
+        "seed": 17,
+        "source": "tests/regression/test_rollout_snapshots.py::asu_tiny"
+      },
+      "result": {
+        "episode_cost": 40.0,
+        "episode_reward": 0.0,
+        "final_state": {
+          "IV": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "demand": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "electricity_prices": [
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0
+          ]
+        },
+        "step_costs": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          40.0
+        ],
+        "step_rewards": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "terminated": false,
+        "visualization": {
+          "axes": [
+            {
+              "collection_count": 0,
+              "line_count": 7,
+              "title": "Product demand",
+              "x_label": "Time period",
+              "y_label": "Demand"
+            },
+            {
+              "collection_count": 0,
+              "line_count": 3,
+              "title": "Electricity price",
+              "x_label": "Time period",
+              "y_label": "Price"
+            },
+            {
+              "collection_count": 0,
+              "line_count": 10,
+              "title": "Inventory and production",
+              "x_label": "Time period",
+              "y_label": "Inventory / production"
+            }
+          ],
+          "figure_title": "ASU production scheduling",
+          "recorded_actions": 24,
+          "recorded_states": 25,
+          "renderer": "asu"
+        }
+      }
+    },
+    "blending_tiny": {
+      "provenance": {
+        "environment": "Multiperiod Blending Problem / BlendEnv",
+        "fixture": "tests/fixtures/process/blending_tiny.json",
+        "policy": "repeat the explicit normalized no-flow action [-1] * 4 twice",
+        "seed": 31,
+        "source": "tests/regression/test_rollout_snapshots.py::blending_tiny"
+      },
+      "result": {
+        "episode_cost": 0.0,
+        "episode_reward": 0.0,
+        "final_state": {
+          "blenders": {
+            "j1": 0.0
+          },
+          "demands": {
+            "p1": 0.0
+          },
+          "demands_avail": {
+            "p1": {
+              "0": 0,
+              "1": 0
+            }
+          },
+          "properties": {
+            "j1": {
+              "q1": 0
+            }
+          },
+          "sources": {
+            "s1": 0.0
+          },
+          "sources_avail": {
+            "s1": {
+              "0": 0,
+              "1": 0
+            }
+          },
+          "t": 2
+        },
+        "step_costs": [
+          0.0,
+          0.0
+        ],
+        "step_rewards": [
+          0.0,
+          0.0
+        ],
+        "terminated": true,
+        "visualization": {
+          "axes": [
+            {
+              "collection_count": 0,
+              "line_count": 4,
+              "title": "Inventory levels",
+              "x_label": "Time period",
+              "y_label": "Inventory"
+            },
+            {
+              "collection_count": 0,
+              "line_count": 5,
+              "title": "Current and forecast availability",
+              "x_label": "Time period",
+              "y_label": "Units"
+            },
+            {
+              "collection_count": 0,
+              "line_count": 6,
+              "title": "Recorded flows and transactions",
+              "x_label": "Time period",
+              "y_label": "Units"
+            },
+            {
+              "collection_count": 0,
+              "line_count": 2,
+              "title": "Blender properties",
+              "x_label": "Time period",
+              "y_label": "Property value"
+            }
+          ],
+          "figure_title": "Multiperiod blending process",
+          "recorded_actions": 2,
+          "recorded_states": 3,
+          "renderer": "blending"
+        }
+      }
+    },
+    "gasu_tiny": {
+      "provenance": {
+        "environment": "Integrated scheduling and maintenance / GASU",
+        "fixture": "tests/fixtures/process/gasu_tiny.json",
+        "policy": "repeat the explicit all-zero action [0, 0, 0, 0, 0, 0, 0] twice",
+        "seed": 23,
+        "source": "tests/regression/test_rollout_snapshots.py::gasu_tiny"
+      },
+      "result": {
+        "episode_cost": 10.0,
+        "episode_reward": 0.0,
+        "final_state": {
+          "CDM": [
+            1,
+            0,
+            0
+          ],
+          "TLCM": [
+            0,
+            0,
+            0
+          ],
+          "TSLM": [
+            3.0,
+            2.0,
+            2.0
+          ],
+          "demand": [
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7
+          ],
+          "electricity_price": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ]
+        },
+        "step_costs": [
+          10.0,
+          0.0
+        ],
+        "step_rewards": [
+          0.0,
+          0.0
+        ],
+        "terminated": false,
+        "visualization": {
+          "axes": [
+            {
+              "collection_count": 0,
+              "line_count": 5,
+              "title": "Demand and available supply",
+              "x_label": "Time period",
+              "y_label": "Quantity"
+            },
+            {
+              "collection_count": 0,
+              "line_count": 3,
+              "title": "Electricity price",
+              "x_label": "Time period",
+              "y_label": "Price"
+            },
+            {
+              "collection_count": 0,
+              "line_count": 4,
+              "title": "Compressor production",
+              "x_label": "Time period",
+              "y_label": "Quantity"
+            },
+            {
+              "collection_count": 0,
+              "line_count": 7,
+              "title": "Compressor condition",
+              "x_label": "Time period",
+              "y_label": "Days"
+            },
+            {
+              "collection_count": 0,
+              "line_count": 4,
+              "title": "",
+              "x_label": "",
+              "y_label": "Maintenance flag"
+            }
+          ],
+          "figure_title": "GASU integrated scheduling and maintenance",
+          "recorded_actions": 2,
+          "recorded_states": 3,
+          "renderer": "gasu"
+        }
+      }
+    },
+    "grid_one_bus": {
+      "provenance": {
+        "environment": "Grid Integrated Energy Storage / BatteryOperationEnv",
+        "fixture": "tests/fixtures/energy/grid_one_bus.json",
+        "policy": "repeat the explicit normalized action [0.0, -1.0, -1.0, -1.0] twice",
+        "seed": 2,
+        "source": "tests/regression/test_rollout_snapshots.py::grid_one_bus"
+      },
+      "result": {
+        "episode_cost": 0.0,
+        "episode_reward": -44.0,
+        "final_state": {
+          "demand_window": {
+            "int:1": [
+              7.0
+            ]
+          },
+          "flow": {},
+          "flow_ratio": {},
+          "slack": {
+            "int:1": 2.0
+          },
+          "soc": {
+            "int:1": 0.5
+          },
+          "tau": 1.0,
+          "theta": {}
+        },
+        "step_costs": [
+          0.0,
+          0.0
+        ],
+        "step_rewards": [
+          -2.0,
+          -42.0
+        ],
+        "terminated": true,
+        "visualization": {
+          "axes": [
+            {
+              "collection_count": 0,
+              "line_count": 1,
+              "title": "Grid storage operation",
+              "x_label": "Time period t",
+              "y_label": "State of charge (normalized)"
+            },
+            {
+              "collection_count": 0,
+              "line_count": 1,
+              "title": "",
+              "x_label": "",
+              "y_label": "Demand / storage power"
+            }
+          ],
+          "figure_title": "",
+          "recorded_actions": 2,
+          "recorded_states": 3,
+          "renderer": "grid"
+        }
+      }
+    },
+    "gtep_one_region": {
+      "provenance": {
+        "environment": "Generation and Transmission Expansion Planning / Generator_transmission_expansion_env",
+        "fixture": "tests/fixtures/energy/gtep_one_region.json",
+        "policy": "one explicit normalized action [0.0]",
+        "seed": 1,
+        "source": "tests/regression/test_rollout_snapshots.py::gtep_one_region"
+      },
+      "result": {
+        "episode_cost": 0.0,
+        "episode_reward": -3.0,
+        "final_state": {
+          "Dem": {
+            "tuple:[\"r\",0]": 5.0
+          },
+          "num_gen": {
+            "tuple:[\"g\",\"r\"]": 1
+          },
+          "num_tl": {},
+          "t": 1
+        },
+        "step_costs": [
+          0.0
+        ],
+        "step_rewards": [
+          -3.0
+        ],
+        "terminated": true,
+        "visualization": {
+          "axes": [
+            {
+              "collection_count": 0,
+              "line_count": 2,
+              "title": "Generation expansion",
+              "x_label": "Time period t",
+              "y_label": "Generation capacity / demand"
+            }
+          ],
+          "figure_title": "",
+          "recorded_actions": 1,
+          "recorded_states": 2,
+          "renderer": "gtep"
+        }
+      }
+    },
+    "rtn_easy_zero": {
+      "provenance": {
+        "environment": "Resource Task Network / RTNEnv",
+        "fixture": "environments/envs/Resource Task Network/easy_zero_environment_config.json",
+        "policy": "repeat the explicit no-op action [-1] * 3 twice",
+        "seed": 37,
+        "source": "tests/regression/test_rollout_snapshots.py::rtn_easy_zero"
+      },
+      "result": {
+        "episode_cost": 0.0,
+        "episode_reward": 0.0,
+        "final_state": {
+          "observation": [
+            200.0,
+            200.0,
+            200.0,
+            100.0,
+            100.0,
+            50.0,
+            50.0,
+            10.0,
+            10.0,
+            10.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            -14.403258323669434,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            -10.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "t": 2
+        },
+        "step_costs": [
+          0.0,
+          0.0
+        ],
+        "step_rewards": [
+          0.0,
+          0.0
+        ],
+        "terminated": false,
+        "visualization": {
+          "axes": [
+            {
+              "collection_count": 0,
+              "line_count": 0,
+              "title": "RTN process network",
+              "x_label": "",
+              "y_label": ""
+            },
+            {
+              "collection_count": 0,
+              "line_count": 10,
+              "title": "Resource inventory",
+              "x_label": "Period",
+              "y_label": "Units"
+            },
+            {
+              "collection_count": 0,
+              "line_count": 0,
+              "title": "Pending outputs",
+              "x_label": "Period",
+              "y_label": "Units"
+            },
+            {
+              "collection_count": 0,
+              "line_count": 2,
+              "title": "Demand and forecast",
+              "x_label": "Period",
+              "y_label": "Demand units"
+            },
+            {
+              "collection_count": 0,
+              "line_count": 2,
+              "title": "Reward and cost",
+              "x_label": "Period",
+              "y_label": "Value"
+            }
+          ],
+          "figure_title": "RTN trajectory",
+          "recorded_actions": 2,
+          "recorded_states": 3,
+          "renderer": "rtn"
+        }
+      }
+    },
+    "stn_easy_zero": {
+      "provenance": {
+        "environment": "State Task Network / STNEnv",
+        "fixture": "environments/envs/State Task Network/easy_zero_environment_config.json",
+        "policy": "repeat the explicit no-op action [-1] * 9 twice",
+        "seed": 41,
+        "source": "tests/regression/test_rollout_snapshots.py::stn_easy_zero"
+      },
+      "result": {
+        "episode_cost": 0.0,
+        "episode_reward": 0.0,
+        "final_state": {
+          "observation": [
+            200.0,
+            200.0,
+            200.0,
+            100.0,
+            100.0,
+            50.0,
+            50.0,
+            10.0,
+            10.0,
+            10.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            -14.403258323669434,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            -10.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "t": 2
+        },
+        "step_costs": [
+          0.0,
+          0.0
+        ],
+        "step_rewards": [
+          0.0,
+          0.0
+        ],
+        "terminated": false,
+        "visualization": {
+          "axes": [
+            {
+              "collection_count": 0,
+              "line_count": 0,
+              "title": "STN process network",
+              "x_label": "",
+              "y_label": ""
+            },
+            {
+              "collection_count": 0,
+              "line_count": 10,
+              "title": "Resource inventory",
+              "x_label": "Period",
+              "y_label": "Units"
+            },
+            {
+              "collection_count": 0,
+              "line_count": 2,
+              "title": "Pending outputs",
+              "x_label": "Period",
+              "y_label": "Units"
+            },
+            {
+              "collection_count": 0,
+              "line_count": 2,
+              "title": "Demand and forecast",
+              "x_label": "Period",
+              "y_label": "Demand units"
+            },
+            {
+              "collection_count": 0,
+              "line_count": 2,
+              "title": "Reward and cost",
+              "x_label": "Period",
+              "y_label": "Value"
+            }
+          ],
+          "figure_title": "STN trajectory",
+          "recorded_actions": 2,
+          "recorded_states": 3,
+          "renderer": "stn"
+        }
+      }
+    },
+    "supply_chain_two_step": {
+      "provenance": {
+        "environment": "Multi-Echelon Supply Chain / InvMgmtEnv",
+        "fixture": "environments/envs/Multi-Echelon Supply Chain (InvMgmtEnv)/supply_chain_config.json",
+        "policy": "repeat the explicit normalized no-reorder action [-1] * 11 twice",
+        "seed": 42,
+        "source": "tests/regression/test_rollout_snapshots.py::supply_chain_two_step"
+      },
+      "result": {
+        "episode_cost": 0.0,
+        "episode_reward": 868.1132326874424,
+        "final_state": {
+          "backlog": {
+            "tuple:[1,0]": 0.0
+          },
+          "demand_window": {
+            "tuple:[1,0]": [
+              31.295377731323242,
+              33.046058654785156,
+              29.531692504882812
+            ]
+          },
+          "on_hand_inventory": {
+            "int:1": 69.00657169397753,
+            "int:2": 120.0,
+            "int:3": 80.0,
+            "int:4": 300.0,
+            "int:5": 250.0,
+            "int:6": 220.0
+          },
+          "pipeline_inventory": {
+            "tuple:[2,1]": [
+              0.0
+            ],
+            "tuple:[3,1]": [
+              0.0
+            ],
+            "tuple:[4,2]": [
+              0.0
+            ],
+            "tuple:[4,3]": [
+              0.0
+            ],
+            "tuple:[5,2]": [
+              0.0
+            ],
+            "tuple:[6,2]": [
+              0.0
+            ],
+            "tuple:[6,3]": [
+              0.0
+            ],
+            "tuple:[7,4]": [
+              0.0
+            ],
+            "tuple:[7,5]": [
+              0.0
+            ],
+            "tuple:[8,5]": [
+              0.0
+            ],
+            "tuple:[8,6]": [
+              0.0
+            ]
+          },
+          "sales": {
+            "tuple:[1,0]": 29.72347139765763
+          },
+          "t": 2
+        },
+        "step_costs": [
+          0.0,
+          0.0
+        ],
+        "step_rewards": [
+          442.961424590337,
+          425.15180809710535
+        ],
+        "terminated": false,
+        "visualization": {
+          "axes": [
+            {
+              "collection_count": 0,
+              "line_count": 0,
+              "title": "Supply-chain network",
+              "x_label": "",
+              "y_label": ""
+            },
+            {
+              "collection_count": 0,
+              "line_count": 6,
+              "title": "On-hand inventory",
+              "x_label": "Period",
+              "y_label": "Units"
+            },
+            {
+              "collection_count": 0,
+              "line_count": 12,
+              "title": "Pipeline and backlog",
+              "x_label": "Period",
+              "y_label": "Units"
+            },
+            {
+              "collection_count": 0,
+              "line_count": 2,
+              "title": "Demand and forecast",
+              "x_label": "Period",
+              "y_label": "Demand units"
+            },
+            {
+              "collection_count": 0,
+              "line_count": 2,
+              "title": "Reward and cost",
+              "x_label": "Period",
+              "y_label": "Value"
+            }
+          ],
+          "figure_title": "Supply-chain trajectory",
+          "recorded_actions": 2,
+          "recorded_states": 3,
+          "renderer": "supply_chain"
+        }
+      }
+    },
+    "unit_commitment_v0": {
+      "provenance": {
+        "environment": "Unit Commitment / UnitCommitmentMasterEnv (UC-v0)",
+        "fixture": "built-in deterministic UC-v0 defaults with T=2",
+        "policy": "repeat the explicit commitment/dispatch action [1, 0, 0, 0, 0, 300, 20, 20, 20, 55] twice",
+        "seed": 43,
+        "source": "tests/regression/test_rollout_snapshots.py::unit_commitment_v0"
+      },
+      "result": {
+        "episode_cost": 0.0,
+        "episode_reward": -22820.4,
+        "final_state": {
+          "observation": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            191.0,
+            303.0,
+            263.0,
+            416.0,
+            302.0,
+            328.0,
+            234.0,
+            357.0,
+            300.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "t": 2
+        },
+        "step_costs": [
+          0.0,
+          0.0
+        ],
+        "step_rewards": [
+          -14510.2,
+          -8310.2
+        ],
+        "terminated": true,
+        "visualization": {
+          "axes": [
+            {
+              "collection_count": 0,
+              "line_count": 5,
+              "title": "Unit commitment",
+              "x_label": "Time period t",
+              "y_label": "Generator dispatch / demand"
+            },
+            {
+              "collection_count": 0,
+              "line_count": 5,
+              "title": "",
+              "x_label": "",
+              "y_label": "Commitment (0/1)"
+            }
+          ],
+          "figure_title": "",
+          "recorded_actions": 2,
+          "recorded_states": 3,
+          "renderer": "uc"
+        }
+      }
+    }
+  },
+  "comparison": {
+    "atol": 1e-06,
+    "rtol": 1e-06
+  },
+  "schema_version": 1
+}

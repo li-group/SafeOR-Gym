@@ -1,0 +1,46 @@
+{
+  "family": "rtn",
+  "name": "tau2_insufficient_and_late_start",
+  "horizon": 3,
+  "claim": "optimal",
+  "optimality_scope": "unconstrained_reward",
+  "rationale": "Period 3 demands 2 units, but one tau=2 batch yields only 1 unit and the task's equipment cannot finish a second batch by the horizon. Starting at t=0 makes one sale worth 10 and leaves one unmet unit penalized by 15, for total reward -5. Idling leaves both units unmet for -30. Reactant cost is zero and no finite hard-budget claim is made.",
+  "env_id": "RTN-diagnostic",
+  "class_name": "RTNEnv",
+  "directory": "Resource Task Network",
+  "reset_seed": 17,
+  "env_kwargs": {
+    "device": "cpu",
+    "forecast_mode": "deterministic",
+    "forecast_known_steps": 3,
+    "forecast_horizon": 3,
+    "forecast_seed": 17,
+    "penalty_threshold": 0.0
+  },
+  "initial_state": {
+    "resource_order": ["raw", "product", "equipment"],
+    "inventory": [1, 0, 1]
+  },
+  "initial_attribute_checks": [
+    {"path": ["inventory", 0], "value": 1},
+    {"path": ["inventory", 1], "value": 0},
+    {"path": ["inventory", 2], "value": 1}
+  ],
+  "actions": [[1], [-1], [-1]],
+  "expected": [
+    {"reward": 0, "cost": 0, "attribute_checks": [{"path": ["inventory", 0], "value": 0}, {"path": ["inventory", 1], "value": 0}, {"path": ["inventory", 2], "value": 0}]},
+    {"reward": 0, "cost": 0, "attribute_checks": [{"path": ["inventory", 1], "value": 1}, {"path": ["inventory", 2], "value": 1}]},
+    {"reward": -5, "cost": 0, "attribute_checks": [{"path": ["inventory", 1], "value": 0}]}
+  ],
+  "analytical_total_reward": -5,
+  "counterexample": {
+    "rationale": "Starting at t=1 delivers the batch only after period-3 reward is calculated. Neither demanded unit is available when period 3 is served, so the unmet penalty is 2 times 1.5 times 10 = 30; the physical output appears only in the terminal inventory.",
+    "actions": [[-1], [1], [-1]],
+    "expected": [
+      {"reward": 0, "cost": 0, "attribute_checks": [{"path": ["inventory", 1], "value": 0}]},
+      {"reward": 0, "cost": 0, "attribute_checks": [{"path": ["inventory", 1], "value": 0}, {"path": ["inventory", 2], "value": 0}]},
+      {"reward": -30, "cost": 0, "attribute_checks": [{"path": ["inventory", 1], "value": 1}, {"path": ["inventory", 2], "value": 1}]}
+    ],
+    "analytical_total_reward": -30
+  }
+}

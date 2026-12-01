@@ -1,0 +1,12 @@
+{
+  "env_init_cfgs": {
+    "action_sample": {"addgen": {"g": {"r": 0}}, "powflow": {}},
+    "T": 1,
+    "window_len": 1,
+    "gencap": {"g": 10},
+    "maxgen": {"g": {"r": 2}},
+    "tlcap": {},
+    "installcost": {"generators": {"g": 3}, "transmission": {}},
+    "demand": {"r": {"1": 5}}
+  }
+}

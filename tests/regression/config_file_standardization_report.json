@@ -1,0 +1,22 @@
+{
+  "change": "Use config_file as the sole configuration-file constructor keyword",
+  "validation_date": "2026-10-03",
+  "configuration_value": "Filesystem path to a JSON configuration",
+  "unit_commitment": "Generated three-period config is now honored by the CMDP factory without a config_path workaround",
+  "missing_configuration_test": "Still a known expected failure: Blending raises KeyError instead of the asserted FileNotFoundError",
+  "rollout_baselines_sha256": "6DC8B0F57A7EBE7476D5CBA330D2FAF6D8FD55DD3EEAE21E1CB6D60E14107BCD",
+  "baseline_regeneration": false,
+  "real_omnisafe_training": "Not run locally; server validation still required",
+  "validation_status": "passed",
+  "full_suite": {
+    "passed": 372,
+    "skipped": 1,
+    "expected_failures": 1,
+    "warnings": 80,
+    "elapsed_seconds": 37.58
+  },
+  "all_family_configuration_contract_tests": 18,
+  "notebook_json_validation": "2 notebooks parsed successfully",
+  "saved_rollout_baselines_unchanged": true,
+  "user_testing_script_unchanged": true
+}

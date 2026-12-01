@@ -1,0 +1,159 @@
+{
+  "date": "2026-10-03",
+  "intent": "After-arrivals decision states, future-only pipelines, and immediate supply-chain sales/backlog accounting",
+  "historical_files_preserved": [
+    "rollout_baselines.before_after_arrivals.json",
+    "random_rollouts.before_after_arrivals.json"
+  ],
+  "after_random_rollout_file": "random_rollouts.after_arrivals.json",
+  "fixed_action_regression": {
+    "changed_cases": [
+      "supply_chain_two_step"
+    ],
+    "unchanged_cases": 8,
+    "before_reward": 868.1132326874424,
+    "after_reward": 870.5419086755895,
+    "reward_delta": 2.42867598814712,
+    "step_reward_deltas": [
+      1.2397371322409185,
+      1.1889388559062581
+    ],
+    "reason": "Previously sold stock remained in inventory for one additional period and incurred holding cost. Same-period sales deduction removes holding charges of sale_quantity*0.04.",
+    "before_final_retailer_inventory": 69.00657169397753,
+    "after_final_retailer_inventory": 39.2831002963199,
+    "costs_unchanged": true
+  },
+  "paired_random_rollouts": {
+    "environment_seed": 17,
+    "agent_seed": 42,
+    "forecast_mode": "deterministic",
+    "cases": {
+      "rtn_xxs": {
+        "before_reward": 1.7834502092526348,
+        "after_reward": 1.7834502092526348,
+        "before_cost": 0,
+        "after_cost": 0,
+        "before_final_inventory": [
+          69.96084594726562,
+          43.602996826171875,
+          0
+        ],
+        "after_final_inventory": [
+          69.96084594726562,
+          48.35552978515625,
+          1
+        ]
+      },
+      "rtn_m": {
+        "before_reward": 78.0881111348239,
+        "after_reward": 78.0881111348239,
+        "before_cost": 6,
+        "after_cost": 7,
+        "before_final_inventory": [
+          208.3830108642578,
+          283.7572937011719,
+          153.85861206054688,
+          245.07383728027344,
+          99.71685028076172,
+          0,
+          0,
+          0
+        ],
+        "after_final_inventory": [
+          208.3830108642578,
+          283.7572937011719,
+          155.2047882080078,
+          253.0492401123047,
+          111.79419708251953,
+          1,
+          1,
+          1
+        ]
+      },
+      "stn_xxs": {
+        "before_reward": 1.783450272610819,
+        "after_reward": 1.783450272610819,
+        "before_cost": 0,
+        "after_cost": 0,
+        "before_final_inventory": [
+          69.96084594726562,
+          43.602996826171875,
+          0
+        ],
+        "after_final_inventory": [
+          69.96084594726562,
+          48.35552978515625,
+          1
+        ]
+      },
+      "stn_m": {
+        "before_reward": 84.0644943864003,
+        "after_reward": 84.0644943864003,
+        "before_cost": 6,
+        "after_cost": 6,
+        "before_final_inventory": [
+          219.4871826171875,
+          293.77227783203125,
+          156.9563446044922,
+          213.13710021972656,
+          88.00050354003906,
+          0,
+          0,
+          0
+        ],
+        "after_final_inventory": [
+          219.4871826171875,
+          293.77227783203125,
+          160.45169067382812,
+          230.84092712402344,
+          91.76425170898438,
+          1,
+          1,
+          1
+        ]
+      },
+      "supply_chain_xxs": {
+        "before_reward": 16.346231395549903,
+        "after_reward": 16.381068597583194,
+        "before_cost": 0,
+        "after_cost": 0,
+        "before_final_inventory": [
+          35.82403409868649,
+          24.730363538067145,
+          55.10383172349007
+        ],
+        "after_final_inventory": [
+          39.66271978838916,
+          25.318971862594886,
+          55.904541924753495
+        ]
+      },
+      "supply_chain_m": {
+        "before_reward": -66.59943540720369,
+        "after_reward": -66.03723947843982,
+        "before_cost": 0,
+        "after_cost": 0,
+        "before_final_inventory": [
+          324.93900277264515,
+          229.42916735093038,
+          305.52386814835654,
+          71.8062022123137,
+          59.53569489120329
+        ],
+        "after_final_inventory": [
+          335.261799395034,
+          244.39087661187094,
+          311.9493873763381,
+          79.34400443170458,
+          71.08262520431364
+        ]
+      }
+    }
+  },
+  "justification": [
+    "RTN/STN positive-delay operating rewards remain unchanged for fixed seeded random actions; inventory now includes terminal arrivals and equipment returns.",
+    "Moderate RTN cumulative safety cost increases from 6 to 7 because a newly revealed terminal delivery exceeds capacity and is now reported rather than stranded in a hidden queue.",
+    "Supply-chain inventory and holding rewards change because sales are deducted immediately and receipts due at the returned boundary are already on hand.",
+    "No forecast truth or privileged queue audit is supplied to the random policy."
+  ]
+}

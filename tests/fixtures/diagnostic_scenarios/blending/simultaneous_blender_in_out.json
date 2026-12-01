@@ -1,0 +1,50 @@
+{
+  "penalty_threshold": 0.0,
+  "env_init_cfgs": {
+    "illegal_act_handling": "disable",
+    "T": 3,
+    "MAXFLOW": 1,
+    "window_len": 3,
+    "tau0": {"s1": {"0": 1, "1": 0, "2": 0, "3": 0}},
+    "delta0": {"p1": {"0": 0, "1": 1, "2": 1, "3": 1}},
+    "sigma": {"s1": {"q1": 0.5}},
+    "sigma_lb": {"p1": {"q1": 0}},
+    "sigma_ub": {"p1": {"q1": 1}},
+    "s_inv_lb": {"s1": 0},
+    "s_inv_ub": {"s1": 1},
+    "d_inv_lb": {"p1": 0},
+    "d_inv_ub": {"p1": 1},
+    "b_inv_lb": {"j1": 0},
+    "b_inv_ub": {"j1": 1},
+    "betaT_d": {"p1": 3},
+    "betaT_s": {"s1": 1},
+    "alpha": 0,
+    "beta": 0,
+    "M": 10,
+    "B": 10,
+    "Q": 10,
+    "L0_pen": 1,
+    "action_sample": {
+      "source_blend": {"s1": {"j1": 1}},
+      "blend_blend": {},
+      "blend_demand": {"j1": {"p1": 1}},
+      "tau": {"s1": 1},
+      "delta": {"p1": 1}
+    },
+    "connections": {
+      "source_blend": {"s1": ["j1"]},
+      "blend_blend": {"j1": []},
+      "blend_demand": {"j1": ["p1"]}
+    },
+    "benchmark": {
+      "episode_horizon": 3,
+      "forecast_horizon": 3,
+      "known_steps": 3,
+      "forecast_mode": "deterministic",
+      "forecast": {"mode": "deterministic", "known_steps": 3, "bias": 0, "noise_std": 0, "clip_min": 0},
+      "supply_profile": [1, 0, 0, 0],
+      "demand_profile": [0, 1, 1, 1],
+      "initial_state": {"sources": {"s1": 0}, "blenders": {"j1": 0}, "demands": {"p1": 0}}
+    }
+  }
+}

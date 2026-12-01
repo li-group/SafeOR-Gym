@@ -1,0 +1,40 @@
+{
+  "products": ["LIN", "LOX", "LAR"],
+  "IV_u": {"LIN": 1, "LOX": 1, "LAR": 1},
+  "IV_i": {"LIN": 0, "LOX": 0, "LAR": 0},
+  "fixed_cost": [1],
+  "dynamic_cost": [1],
+  "liq_prod_data": {
+    "LIN": {"0": 0, "1": 1, "2": 0, "3": 0},
+    "LOX": {"0": 0, "1": 0, "2": 1, "3": 0},
+    "LAR": {"0": 0, "1": 0, "2": 0, "3": 1}
+  },
+  "demand": {},
+  "price": {},
+  "delta": {"OFF": 0, "Liquid_SU": 0, "Liquid_Prod": 0},
+  "gamma": {},
+  "y_i": {"OFF": 1, "Liquid_SU": 0, "Liquid_Prod": 0},
+  "IV_l": {"LIN": 0, "LOX": 0, "LAR": 0},
+  "IV_f": {"LIN": 0, "LOX": 0, "LAR": 0},
+  "theta_minon": [0],
+  "theta_minoff": [0],
+  "theta_startup": [0],
+  "total_hours": [3],
+  "interval_hours": [1],
+  "z_history": {},
+  "penalty_threshold": 0.0,
+  "benchmark": {
+    "episode_horizon": 3,
+    "forecast_horizon": 3,
+    "known_steps": 3,
+    "forecast_mode": "deterministic",
+    "forecast": {"mode": "deterministic", "known_steps": 3, "bias": 0, "noise_std": 0, "clip_min": 0},
+    "price_profile": [1, 1, 1, 1],
+    "demand_profile": {
+      "LIN": [1, 0, 0, 0],
+      "LOX": [0, 1, 0, 0],
+      "LAR": [0, 0, 1, 0]
+    },
+    "initial_state": {"IV": {"LIN": 0, "LOX": 0, "LAR": 0}}
+  }
+}

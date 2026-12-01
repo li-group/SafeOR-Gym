@@ -1,0 +1,17 @@
+{
+  "penalty_threshold": 0,
+  "env_init_cfgs": {
+    "action_sample": {"addgen": {"g": {"r": 0}}, "powflow": {}},
+    "T": 3,
+    "window_len": 3,
+    "gencap": {"g": 5},
+    "maxgen": {"g": {"r": 2}},
+    "tlcap": {},
+    "installcost": {"generators": {"g": 3}, "transmission": {}},
+    "demand": {"r": {"1": 0, "2": 5, "3": 10}},
+    "forecast_mode": "deterministic",
+    "forecast_known_steps": 3,
+    "forecast_noise_std": 0,
+    "forecast_bias": 0
+  }
+}

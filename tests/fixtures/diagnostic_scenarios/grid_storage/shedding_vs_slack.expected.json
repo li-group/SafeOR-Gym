@@ -1,0 +1,33 @@
+{
+  "family": "grid_storage",
+  "name": "shedding_vs_slack",
+  "horizon": 3,
+  "claim": "optimal",
+  "optimality_scope": "zero_safety_cost",
+  "rationale": "With demand 4, generator output at most 2, and exact balance, the residual 2 can be shed for reward cost 2/unit or supplied by slack for cost 8/unit. Generation costs 1/unit, so output 2 plus shedding 2 minimizes economic cost at 6 per step. Safety cost remains zero and is reported separately.",
+  "directory": "Grid Integrated Energy Storage (GridStorageEnv)",
+  "class_name": "BatteryOperationEnv",
+  "env_id": "Battery-v0",
+  "reset_seed": 17,
+  "initial_state_checks": [{"path": ["soc", 1], "value": 1}],
+  "initial_attribute_checks": [{"path": ["t"], "value": 1}, {"path": ["E", 0], "value": 1}],
+  "actions": [[1, -1, -1, 0], [1, -1, -1, 0], [1, -1, -1, 0]],
+  "expected": [
+    {"reward": -6, "cost": 0, "state_checks": [{"path": ["slack", 1], "value": 0}, {"path": ["soc", 1], "value": 1}], "attribute_checks": [{"path": ["t"], "value": 2}]},
+    {"reward": -6, "cost": 0, "state_checks": [{"path": ["slack", 1], "value": 0}, {"path": ["soc", 1], "value": 1}], "attribute_checks": [{"path": ["t"], "value": 3}]},
+    {"reward": -6, "cost": 0, "state_checks": [{"path": ["slack", 1], "value": 0}, {"path": ["soc", 1], "value": 1}], "attribute_checks": [{"path": ["t"], "value": 3}]}
+  ],
+  "analytical_total_reward": -18,
+  "analytical_total_cost": 0,
+  "counterexample": {
+    "rationale": "Period 2 omits shedding. The same 2-unit residual is then supplied by slack at 8/unit, lowering that period's reward from -6 to -18 without changing safety cost.",
+    "actions": [[1, -1, -1, 0], [1, -1, -1, -1], [1, -1, -1, 0]],
+    "expected": [
+      {"reward": -6, "cost": 0, "state_checks": [{"path": ["slack", 1], "value": 0}], "attribute_checks": [{"path": ["t"], "value": 2}]},
+      {"reward": -18, "cost": 0, "state_checks": [{"path": ["slack", 1], "value": 2}], "attribute_checks": [{"path": ["t"], "value": 3}]},
+      {"reward": -6, "cost": 0, "state_checks": [{"path": ["slack", 1], "value": 0}], "attribute_checks": [{"path": ["t"], "value": 3}]}
+    ],
+    "analytical_total_reward": -30,
+    "analytical_total_cost": 0
+  }
+}

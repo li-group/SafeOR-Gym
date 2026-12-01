@@ -1,0 +1,26 @@
+{
+  "demand": [5, 0, 0, 0],
+  "electricity_prices": [1, 1, 1, 1],
+  "T": 3,
+  "state_horizon": 3,
+  "penalty_threshold": 0.0,
+  "compressors": [
+    {"comp_id": "C1", "capacity": 2, "specific_energy": 750, "mttf": 9, "mttr": 2, "mntr": 1, "TLCM": 0, "TSLM": 0, "CDM": 0},
+    {"comp_id": "C2", "capacity": 1, "specific_energy": 1500, "mttf": 9, "mttr": 2, "mntr": 1, "TLCM": 0, "TSLM": 0, "CDM": 0},
+    {"comp_id": "C3", "capacity": 1, "specific_energy": 2250, "mttf": 9, "mttr": 2, "mntr": 1, "TLCM": 0, "TSLM": 0, "CDM": 0}
+  ],
+  "benchmark": {
+    "episode_horizon": 3,
+    "forecast_horizon": 3,
+    "known_steps": 3,
+    "forecast_mode": "deterministic",
+    "forecast": {"mode": "deterministic", "known_steps": 3, "bias": 0, "noise_std": 0, "clip_min": 0},
+    "demand_profile": [5, 0, 0, 0],
+    "price_profile": [1, 1, 1, 1],
+    "initial_state": {"compressors": [
+      {"TLCM": 0, "TSLM": 0, "CDM": 0},
+      {"TLCM": 0, "TSLM": 0, "CDM": 0},
+      {"TLCM": 0, "TSLM": 0, "CDM": 0}
+    ]}
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "reactants": {
+    "raw": {"X0": 0, "Xmin": 0, "Xmax": 1, "cost": -5}
+  },
+  "intermediates": {},
+  "products": {
+    "product": {"X0": 0, "Xmin": 0, "Xmax": 1, "cost": 10}
+  },
+  "equipments": {
+    "equipment": {"X0": 1, "Xmin": 0, "Xmax": 1}
+  },
+  "tasks": {
+    "make_product": {
+      "p": {"product": 2},
+      "Vmin": {"equipment": 0},
+      "Vmax": {"equipment": 1},
+      "n_raw": 1,
+      "raws": {"0": "raw"},
+      "raw_dist": {"raw": 1},
+      "n_prod": 1,
+      "prods": {"0": "product"},
+      "prod_dist": {"product": 1},
+      "n_int_react": 0,
+      "int_react": {},
+      "int_react_dist": {},
+      "n_int_prod": 0,
+      "int_prod": {},
+      "int_prod_dist": {},
+      "n_equipment": 1,
+      "equipments": {"0": "equipment"},
+      "n_utility": 1,
+      "utilities": {"utility": 1}
+    }
+  },
+  "demand": {
+    "product": {"1": 0, "2": 0, "3": -1}
+  },
+  "utility_costs": {
+    "utility": {"1": 1, "2": 1, "3": 1}
+  },
+  "forecast": {
+    "mode": "deterministic",
+    "horizon": 3,
+    "known_steps": 3,
+    "noise_std": 0,
+    "bias": 0,
+    "seed": 17
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "experiment": {
+    "master_seed": 0
+  },
+  "information": {
+    "forecast_error": {"seed": 300, "vary_by": ["split", "episode"]},
+    "forecaster_initialization": {"seed": 1729, "vary_by": ["run"]},
+    "forecaster_training_order": {"seed": 0, "vary_by": ["run"]}
+  }
+}
