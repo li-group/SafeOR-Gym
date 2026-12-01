@@ -19,6 +19,7 @@ Options:
   --reuse         Skip training and evaluate checkpoints under --root.
   --random        Add the random policy to the default policy list.
   --episodes N    Held-out episodes per policy (default: 10).
+  --partition P   Gilbreth partition (default: SBATCH_PARTITION or a100-40gb).
   -h, --help      Show this help.
 
 Required environment:
@@ -47,6 +48,7 @@ run_root=""
 reuse=0
 include_random=0
 episodes=10
+partition="${SBATCH_PARTITION:-a100-40gb}"
 while (($#)); do
     case "$1" in
         --root)
@@ -65,6 +67,11 @@ while (($#)); do
         --episodes)
             (($# >= 2)) || die "--episodes requires a positive integer"
             episodes="$2"
+            shift 2
+            ;;
+        --partition)
+            (($# >= 2)) && [[ -n "$2" && "$2" != -* ]] || die "--partition requires a partition name"
+            partition="$2"
             shift 2
             ;;
         -h|--help)
@@ -125,7 +132,7 @@ submit_job() {
     local job_name="$1"
     shift
     local response job_id
-    if ! response="$(sbatch --parsable --export=ALL --job-name="$job_name" \
+    if ! response="$(sbatch --parsable --partition="$partition" --export=ALL --job-name="$job_name" \
         --output='slurm-network-%j.out' "$@")"; then
         return 1
     fi
@@ -149,7 +156,7 @@ submit_eval_job() {
         stage2 "$variant_root" "$family" "$episode_count"
 }
 
-echo "Submitting network panel: root=$run_root episodes=$episodes solver=$solver policies=[$policy_list] reuse=$reuse"
+echo "Submitting network panel: root=$run_root partition=$partition episodes=$episodes solver=$solver policies=[$policy_list] reuse=$reuse"
 echo "Submission ledger: $manifest"
 
 submission_failures=0

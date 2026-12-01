@@ -337,8 +337,8 @@ to the same value when submitting both jobs.
 export SAFEOR_PYTHON="$RCAC_SCRATCH/venvs/safeor/bin/python"
 export SAFEOR_FORECAST_VARIANT=stochastic  # or deterministic
 rl_root="$RCAC_SCRATCH/safeor-stage1/$SAFEOR_FORECAST_VARIANT-$(date +%Y%m%d-%H%M%S)"
-train=$(sbatch --parsable Benchmarks/slurm/gilbreth_checks.sbatch stage2-train "$rl_root" all)
-sbatch --dependency="afterok:${train%%;*}" Benchmarks/slurm/gilbreth_checks.sbatch stage2 "$rl_root" all 10
+train=$(sbatch --parsable --partition=a100-40gb Benchmarks/slurm/gilbreth_checks.sbatch stage2-train "$rl_root" all)
+sbatch --partition=a100-40gb --dependency="afterok:${train%%;*}" Benchmarks/slurm/gilbreth_checks.sbatch stage2 "$rl_root" all 10
 ```
 
 The medium RTN and STN generators start each finished product with 25–31.25
@@ -375,7 +375,7 @@ collect solver and Qwen results.
 
 ```bash
 export SAFEOR_PYTHON="$RCAC_SCRATCH/venvs/safeor/bin/python"
-bash Benchmarks/slurm/submit_network_panel.sh --episodes 10
+bash Benchmarks/slurm/submit_network_panel.sh --partition a100-40gb --episodes 10
 ```
 
 ## Shared forecasting tools
