@@ -60,12 +60,12 @@ def _payload(prompt):
 @pytest.mark.parametrize("family", ("asu", "blending", "gasu", "grid_storage", "gtep",
                                     "rtn", "stn", "supply_chain", "unit_commitment"))
 def test_qwen_uses_exact_length_action_schema(family, monkeypatch):
-    from Benchmarks import run_stage2_comparison
+    from algorithms.llm_agents import qwen_agent
     from environments.seeded_env import make_seeded_gymnasium_env
 
     with make_seeded_gymnasium_env(family, difficulty="m") as env:
         observation, _ = env.reset(seed=0)
-        adapter = run_stage2_comparison.make_qwen_policy(family, env, "qwen", 7)
+        adapter = qwen_agent.make_qwen_policy(family, env, "qwen", 7)
         count = int(np.prod(env.action_space.shape))
 
         def endpoint(request, timeout, *, missing=False):
@@ -92,10 +92,10 @@ def test_qwen_uses_exact_length_action_schema(family, monkeypatch):
                 "content": json.dumps({"action": values[:-1] if missing else values}),
             }, "finish_reason": "stop"}]}))
 
-        monkeypatch.setattr(run_stage2_comparison, "urlopen", endpoint)
+        monkeypatch.setattr(qwen_agent, "urlopen", endpoint)
         np.testing.assert_allclose(adapter.act(observation), env.action_space.low)
         assert len(adapter.last_physical_action) == count
-        monkeypatch.setattr(run_stage2_comparison, "urlopen",
+        monkeypatch.setattr(qwen_agent, "urlopen",
                             lambda req, timeout: endpoint(req, timeout, missing=True))
         with pytest.raises(ValueError, match="values; expected"):
             adapter.act(observation)

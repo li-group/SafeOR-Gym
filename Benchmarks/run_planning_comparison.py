@@ -20,8 +20,10 @@ import numpy as np
 
 from Benchmarks.overestimate_diagnostics import _make_agent
 from Benchmarks.run_oracle_diagnostics import FAMILY_AGENT_TYPES, _comparison
-from Benchmarks.run_stage2_comparison import RollingPolicy, make_qwen_policy
-from Benchmarks.stage2_solver import Stage2Solver, asu_lp_action, resource_network_lp_action
+from algorithms.llm_agents.qwen_agent import make_qwen_policy
+from algorithms.optimization_agents.rolling import (
+    RollingPolicy, RollingSolver, asu_lp_action, resource_network_lp_action,
+)
 from environments.config_generators.planning import (
     LONG_PLANNING_CASES, PLANNING_CASES, PLANNING_HORIZONS,
     SURPLUS_TERMS, make_planning_config, with_surplus_charge,
@@ -43,7 +45,7 @@ def _fingerprint(value):
 def make_policy(env, family, name, args, decoding_seed, charge):
     if name == "qwen":
         return make_qwen_policy(family, env, args.model, decoding_seed, operating_charge=charge)
-    solver = Stage2Solver(args.solver, lp=name == "rolling_lp", seconds=args.solve_seconds)
+    solver = RollingSolver(args.solver, lp=name == "rolling_lp", seconds=args.solve_seconds)
     if family == "supply_chain" and name in {"rolling_lp", "rolling_milp"} and args.solver.startswith("gurobi"):
         # Keep inventory and accumulated holding/backlog residuals within replay tolerance.
         solver.solver.options["FeasibilityTol"] = 1e-9
@@ -71,7 +73,7 @@ def make_policy(env, family, name, args, decoding_seed, charge):
                 if not any(message in reason for message in ("omitted a compressor transition",
                                                             "violates the zero-safety-cost budget")):
                     raise
-                integer_solver = Stage2Solver(args.solver, lp=False, seconds=args.solve_seconds)
+                integer_solver = RollingSolver(args.solver, lp=False, seconds=args.solve_seconds)
                 action = _make_agent(family, env, integer_solver).act(observation)
                 solver.last_solve = {"lp": solver.last_solve, "repair": integer_solver.last_solve,
                                      "repair_fallback": f"GASU LP action invalid; rolling MILP ({reason})"}

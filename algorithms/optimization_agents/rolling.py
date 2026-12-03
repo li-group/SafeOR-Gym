@@ -5,7 +5,7 @@ from pyomo.repn import generate_standard_repn
 import numpy as np
 
 
-class Stage2Solver:
+class RollingSolver:
     def __init__(self, name: str, *, lp: bool, seconds: float):
         self.solver = SolverFactory(name)
         if not self.solver.available(False):
@@ -122,3 +122,31 @@ def resource_network_lp_action(family, env, observation, solver):
         repair_fallback=fallback,
     )
     return action.reshape(data["action_shape"])
+
+
+class RollingPolicy:
+    """Use the solver's first action or a logged no-order Supply Chain fallback."""
+
+    def __init__(self, family, env, solver, agent):
+        self.family, self.env, self.solver, self.agent = family, env, solver, agent
+        self.fallback_reason = None
+
+    def act(self, observation):
+        from algorithms.milp_agents.base import MILPOracleError
+
+        self.fallback_reason = None
+        self.solver.last_solve = None
+        try:
+            return self.agent.act(observation)
+        except MILPOracleError as error:
+            reason = str(error)
+            if self.family != "supply_chain" or not any(
+                marker in reason for marker in (
+                    "already exceeds an inventory capacity",
+                    "below its zero-safety lower bound",
+                    "termination=infeasible",
+                )
+            ):
+                raise
+            self.fallback_reason = reason
+            return self.env.action_space.low.copy()

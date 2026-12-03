@@ -524,7 +524,30 @@ python -m Benchmarks.run_planning_comparison --policies rolling_lp rolling_milp 
   --episode 0 1 2 --output output/test_results/planning-local
 ```
 
-Run the 12-period comparison on Gilbreth, reusing the pinned Qwen vLLM startup:
+#### Qwen weights and inference
+
+Use a Linux GPU environment with a working `vllm` executable and set
+`S2CIP_INFERENCE_VENV` to that environment's directory. See the
+[vLLM GPU installation guide](https://docs.vllm.ai/en/latest/getting_started/installation/gpu/).
+On a host with network access, download the pinned Qwen3.5-9B revision into
+the Hugging Face cache that the GPU job will read. On Gilbreth, the following
+paths match the launcher defaults.
+
+```bash
+export S2CIP_INFERENCE_VENV="$RCAC_SCRATCH/S2CIP-venvs/inference"
+export HF_HOME="$RCAC_SCRATCH/s2cip-cache/huggingface"
+HF_HUB_OFFLINE=0 "$S2CIP_INFERENCE_VENV/bin/hf" download Qwen/Qwen3.5-9B \
+  --revision c202236235762e1c871ad0ccb60c8ee5ba337b9a
+```
+
+Install `huggingface_hub` in a download environment if `hf` is unavailable
+and run its `hf` with the same `HF_HOME`. The weights are stored under
+`$HF_HOME/hub/models--Qwen--Qwen3.5-9B/`. Keep this cache on shared storage
+accessible to compute nodes. The Slurm launcher starts vLLM in offline
+mode and honors an exported `HF_HOME` for alternate cache locations.
+[Hugging Face download guide](https://huggingface.co/docs/huggingface_hub/en/guides/download)
+
+Run the 12-period comparison on Gilbreth:
 
 ```bash
 export SAFEOR_PYTHON="$RCAC_SCRATCH/venvs/safeor/bin/python"

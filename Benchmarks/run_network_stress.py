@@ -15,7 +15,7 @@ import numpy as np
 
 from Benchmarks.overestimate_diagnostics import _make_agent
 from Benchmarks.run_stage2_comparison import make_periodic_network_policy
-from Benchmarks.stage2_solver import Stage2Solver, resource_network_lp_action
+from algorithms.optimization_agents.rolling import RollingSolver, resource_network_lp_action
 from algorithms.milp_agents.rtn_agent import RTNMILPAgent
 from algorithms.milp_agents.stn_agent import STNMILPAgent
 from environments.forecasting import FORECAST_VARIANT_MODES
@@ -36,11 +36,11 @@ def _policy(env, family, name, solver_name, solve_seconds):
         return lambda obs: env.action_space.low.copy()
     if name == "oracle":
         agent_type = RTNMILPAgent if family == "rtn" else STNMILPAgent
-        solver = Stage2Solver(solver_name, lp=False, seconds=solve_seconds)
+        solver = RollingSolver(solver_name, lp=False, seconds=solve_seconds)
         result = agent_type(env, solver=solver).solve()
         actions = iter(result.plan)
         return lambda obs: next(actions)
-    solver = Stage2Solver(solver_name, lp=name == "lp", seconds=solve_seconds)
+    solver = RollingSolver(solver_name, lp=name == "lp", seconds=solve_seconds)
     if name == "lp":
         return lambda obs: resource_network_lp_action(family, env, obs, solver)
     return _make_agent(family, env, solver).act

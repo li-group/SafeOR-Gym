@@ -7,7 +7,8 @@ from pyomo.environ import Var
 import pytest
 
 from Benchmarks import run_stage2_comparison as comparison
-from Benchmarks.stage2_solver import resource_network_lp_action
+from algorithms.optimization_agents.rolling import resource_network_lp_action
+from algorithms.llm_agents import qwen_agent
 from algorithms.milp_agents import base as oracle_base
 from environments.gymnasium_api import make_gymnasium_env
 
@@ -41,8 +42,8 @@ def test_qwen_client_uses_the_job_local_port(monkeypatch):
         assert request.full_url == "http://127.0.0.1:19372/v1/chat/completions"
         return io.StringIO('{"choices": [{"message": {"content": "{}"}}]}')
 
-    monkeypatch.setattr(comparison, "urlopen", endpoint)
-    assert comparison.qwen_backend("qwen", 7, 1)("prompt") == "{}"
+    monkeypatch.setattr(qwen_agent, "urlopen", endpoint)
+    assert qwen_agent.qwen_backend("qwen", 7, 1)("prompt") == "{}"
 
 
 @pytest.mark.parametrize("family", ("rtn", "stn"))

@@ -45,6 +45,8 @@ python -m pip install -e .
 For the full test and analysis dependencies, run `python -m pip install -r tests/requirements.txt ".[analysis]"` in a core test environment.
 
 The lab's [OmniSafe fork](https://github.com/li-group/omnisafe) is optional. Use a separate Python 3.10 environment for the legacy Safety-Gymnasium stack and install the fork with compatible Gymnasium and PettingZoo versions. See [BENCHMARKING.md](BENCHMARKING.md) for the benchmark setup and migration details.
+
+To run the Qwen baseline, follow the [Qwen weights and inference setup](BENCHMARKING.md#qwen-weights-and-inference).
 ## Usage
 Create a Gymnasium environment without OmniSafe. The public Python package is now `environments`; callers using the old `SafeOR_Gym` import should update it.
 

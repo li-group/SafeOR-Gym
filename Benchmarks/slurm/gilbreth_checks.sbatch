@@ -53,7 +53,7 @@ trap 'exit 143' TERM
 trap 'exit 130' INT
 
 start_qwen() {
-    export HF_HOME="${RCAC_SCRATCH:?}/s2cip-cache/huggingface"
+    export HF_HOME="${HF_HOME:-${RCAC_SCRATCH:?}/s2cip-cache/huggingface}"
     export S2CIP_INFERENCE_VENV="${S2CIP_INFERENCE_VENV:-$RCAC_SCRATCH/S2CIP-venvs/inference}"
     export VLLM_USE_FLASHINFER_SAMPLER=0 HF_HUB_OFFLINE=1
     local port=8000
