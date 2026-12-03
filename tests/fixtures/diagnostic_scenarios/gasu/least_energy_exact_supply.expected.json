@@ -1,0 +1,44 @@
+{
+  "family": "gasu",
+  "name": "least_energy_exact_supply",
+  "env_id": "GASU-v0",
+  "class_name": "GASU",
+  "directory": "Integrated scheduling and maintenance (SchedMaintEnv)",
+  "env_kwargs": {"device": "cpu"},
+  "reset_seed": 17,
+  "horizon": 3,
+  "forecast_mode": "deterministic",
+  "forecast_horizon": 3,
+  "known_steps": 3,
+  "claim": "optimal",
+  "optimality_scope": "zero_safety_cost",
+  "rationale": "Demand is exactly one unit per period. C1 supplies one unit at specific energy 1, versus 2 and 3 for C2 and C3 after the native 750 scaling. At prices 1, 2, and 3, C1 yields rewards -1, -2, and -3, with zero demand or maintenance cost.",
+  "optimality_rationale": "For zero safety cost, each period must supply exactly one unit. C1 has the lowest specific energy and enough capacity; the external purchase price is 9 per unit for the four-value price profile. Positive prices and no startup reward make C1 the least-cost feasible source each period. This claim is constrained to zero safety cost.",
+  "initial_state": {"TLCM": [0, 0, 0], "TSLM": [0, 0, 0], "CDM": [0, 0, 0]},
+  "initial_state_checks": [
+    {"path": ["TLCM"], "value": [0, 0, 0]},
+    {"path": ["TSLM"], "value": [0, 0, 0]},
+    {"path": ["CDM"], "value": [0, 0, 0]}
+  ],
+  "initial_attribute_checks": [{"path": ["current_day"], "value": 0}],
+  "action_encoding": "Native GASU order is [maintenance C1,C2,C3, production rate C1,C2,C3, external purchase fraction].",
+  "actions": [[0, 0, 0, 1, 0, 0, 0], [0, 0, 0, 1, 0, 0, 0], [0, 0, 0, 1, 0, 0, 0]],
+  "expected": [
+    {"reward": -1, "cost": 0, "state_checks": [{"path": ["TSLM"], "value": [1, 1, 1]}, {"path": ["TLCM"], "value": [0, 0, 0]}, {"path": ["demand"], "value": [1, 1, 1]}], "attribute_checks": [{"path": ["current_day"], "value": 1}]},
+    {"reward": -2, "cost": 0, "state_checks": [{"path": ["TSLM"], "value": [2, 2, 2]}, {"path": ["TLCM"], "value": [0, 0, 0]}, {"path": ["demand"], "value": [1, 1, 1]}], "attribute_checks": [{"path": ["current_day"], "value": 2}]},
+    {"reward": -3, "cost": 0, "state_checks": [{"path": ["TSLM"], "value": [3, 3, 3]}, {"path": ["TLCM"], "value": [0, 0, 0]}, {"path": ["demand"], "value": [1, 1, 1]}], "attribute_checks": [{"path": ["current_day"], "value": 3}]}
+  ],
+  "analytical_total_reward": -6,
+  "analytical_total_cost": 0,
+  "counterexample": {
+    "rationale": "Using C2 for period 1 still meets demand with zero safety cost, but C2 consumes 2*price 2=4 instead of C1's 1*price 2=2. The total reward falls from -6 to -8.",
+    "actions": [[0, 0, 0, 1, 0, 0, 0], [0, 0, 0, 0, 1, 0, 0], [0, 0, 0, 1, 0, 0, 0]],
+    "expected": [
+      {"reward": -1, "cost": 0, "state_checks": [{"path": ["TSLM"], "value": [1, 1, 1]}]},
+      {"reward": -4, "cost": 0, "state_checks": [{"path": ["TSLM"], "value": [2, 2, 2]}]},
+      {"reward": -3, "cost": 0, "state_checks": [{"path": ["TSLM"], "value": [3, 3, 3]}]}
+    ],
+    "analytical_total_reward": -8,
+    "analytical_total_cost": 0
+  }
+}

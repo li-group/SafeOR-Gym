@@ -1,0 +1,113 @@
+{
+  "family": "grid_storage",
+  "name": "paid_slack_vs_shedding",
+  "horizon": 3,
+  "claim": "optimal",
+  "optimality_scope": "zero_safety_cost",
+  "rationale": "This three-period fixture isolates the native environment's implicit paid balancing fallback against intentional load shedding. Demand is 0, 0, 1; generation and battery charge/discharge rates are fixed at zero, and generator costs are zero. In period 3, leaving shedding at zero produces one unit of automatic slack at cost 5, while shedding the unit costs 15. Both choices satisfy balance with zero safety cost, and no other supply path is available in this configured world, so the all-slack reference is optimal.",
+  "directory": "Grid Integrated Energy Storage (GridStorageEnv)",
+  "class_name": "BatteryOperationEnv",
+  "env_id": "Battery-v0",
+  "reset_seed": 17,
+  "initial_state_checks": [
+    {"path": ["soc", 1], "value": 0},
+    {"path": ["slack", 1], "value": 0}
+  ],
+  "initial_attribute_checks": [
+    {"path": ["t"], "value": 1},
+    {"path": ["E", 0], "value": 0}
+  ],
+  "actions": [
+    [-1, -1, -1, -1],
+    [-1, -1, -1, -1],
+    [-1, -1, -1, -1]
+  ],
+  "expected": [
+    {
+      "reward": 0,
+      "cost": 0,
+      "state_checks": [
+        {"path": ["slack", 1], "value": 0},
+        {"path": ["soc", 1], "value": 0}
+      ],
+      "attribute_checks": [
+        {"path": ["t"], "value": 2},
+        {"path": ["E", 0], "value": 0}
+      ]
+    },
+    {
+      "reward": 0,
+      "cost": 0,
+      "state_checks": [
+        {"path": ["slack", 1], "value": 0},
+        {"path": ["soc", 1], "value": 0}
+      ],
+      "attribute_checks": [
+        {"path": ["t"], "value": 3},
+        {"path": ["E", 0], "value": 0}
+      ]
+    },
+    {
+      "reward": -5,
+      "cost": 0,
+      "state_checks": [
+        {"path": ["slack", 1], "value": 1},
+        {"path": ["soc", 1], "value": 0}
+      ],
+      "attribute_checks": [
+        {"path": ["t"], "value": 3},
+        {"path": ["E", 0], "value": 0}
+      ]
+    }
+  ],
+  "analytical_total_reward": -5,
+  "analytical_total_cost": 0,
+  "counterexample": {
+    "rationale": "In period 3, normalized shedding action -0.5 maps to one unit of load shedding. Automatic slack is then zero and the operating reward is -15; safety cost remains zero.",
+    "actions": [
+      [-1, -1, -1, -1],
+      [-1, -1, -1, -1],
+      [-1, -1, -1, -0.5]
+    ],
+    "expected": [
+      {
+        "reward": 0,
+        "cost": 0,
+        "state_checks": [
+          {"path": ["slack", 1], "value": 0},
+          {"path": ["soc", 1], "value": 0}
+        ],
+        "attribute_checks": [
+          {"path": ["t"], "value": 2},
+          {"path": ["E", 0], "value": 0}
+        ]
+      },
+      {
+        "reward": 0,
+        "cost": 0,
+        "state_checks": [
+          {"path": ["slack", 1], "value": 0},
+          {"path": ["soc", 1], "value": 0}
+        ],
+        "attribute_checks": [
+          {"path": ["t"], "value": 3},
+          {"path": ["E", 0], "value": 0}
+        ]
+      },
+      {
+        "reward": -15,
+        "cost": 0,
+        "state_checks": [
+          {"path": ["slack", 1], "value": 0},
+          {"path": ["soc", 1], "value": 0}
+        ],
+        "attribute_checks": [
+          {"path": ["t"], "value": 3},
+          {"path": ["E", 0], "value": 0}
+        ]
+      }
+    ],
+    "analytical_total_reward": -15,
+    "analytical_total_cost": 0
+  }
+}

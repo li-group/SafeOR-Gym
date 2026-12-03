@@ -1,0 +1,46 @@
+{
+  "date": "2026-10-03",
+  "scope": "Remove obsolete SafeOR_Gym compatibility namespace and run explicit RTN random-agent diagnostics",
+  "namespace": {
+    "canonical_package": "environments",
+    "removed_package": "SafeOR_Gym",
+    "runtime_references_migrated": true,
+    "external_clients_must_update_old_imports": true
+  },
+  "verification": {
+    "full_suite": {"passed": 515, "skipped": 1, "warnings": 136, "seconds": 110.67},
+    "skip_reason": "CUDA unavailable",
+    "focused_debug_tests_passed": 5,
+    "standalone_cli_without_omnisafe": "passed",
+    "git_diff_check": "passed",
+    "solver_called_by_debug_rollout": false
+  },
+  "rollout": {
+    "configuration": "generated RTN xxs",
+    "device": "cpu",
+    "episode_horizon": 3,
+    "forecast_horizon": 3,
+    "forecast_mode": "deterministic",
+    "environment_seed": 17,
+    "agent_seed": 42,
+    "normalized_actions": [0.5479121208190918, -0.12224312126636505, 0.7171958684921265],
+    "sanitized_batches": [4.28402042388916, 2.429290771484375, 4.752532482147217],
+    "rewards": [0.5210666875147865, 0.8325404839717445, 0.4298430377661038],
+    "costs": [0.0, 0.0, 0.0],
+    "cumulative_reward": 1.7834502092526348,
+    "cumulative_cost": 0.0,
+    "final_inventory": {"raw_1": 69.96084594726562, "product_1": 43.602996826171875, "equipment_1": 0.0},
+    "first_forecast_matches_imminent_demand_all_steps": true,
+    "comparison_with_prior_audited_run": "Exact equality of observations, visible states, rewards, costs, step records (including actions and sanitized batches), and privileged physical states",
+    "artifacts_directory": "visualization/outputs/rtn_xxs_debug",
+    "artifacts": ["config.json", "console.txt", "trace.json", "step_000.png", "step_001.png", "step_002.png", "step_003.png", "summary.png", "auditor_summary.png"]
+  },
+  "diagnostic_findings": [{
+    "finding": "Due-now pending arrivals are missing from the agent pending-output observation",
+    "nonterminal_state_times": [1, 2],
+    "explanation": "Observation pending slots begin at t+1, but the next step processes physical queue entries due at current t. Product and equipment arrivals therefore appear in the privileged queue view but not the agent-visible pending view.",
+    "dynamics_changed": false,
+    "privileged_audit_data_given_to_agent": false
+  }],
+  "history": "Earlier rollout artifacts and regression reports were preserved. This is a new report, not an overwrite of an older result."
+}

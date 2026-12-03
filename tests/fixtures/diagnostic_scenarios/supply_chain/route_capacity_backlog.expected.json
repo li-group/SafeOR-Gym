@@ -1,0 +1,76 @@
+{
+  "family": "supply_chain",
+  "name": "route_capacity_backlog",
+  "horizon": 3,
+  "claim": "optimal",
+  "optimality_scope": "unconstrained_reward",
+  "rationale": "Initial stock 2 exactly serves period 1. Route capacity 1 and lead time 1 permit one receipt for period 2 and one for period 3, leaving backlog 2 at the end. The two timely orders add one sale each at net marginal value 8; ordering in period 3 cannot serve horizon demand and has no terminal salvage. The sequence therefore reaches the best horizon reward, 20 + (10-2) + (10-20) = 16, with zero safety cost.",
+  "env_id": "SupplyChain-diagnostic",
+  "class_name": "InvMgmtEnv",
+  "directory": "Multi-Echelon Supply Chain (InvMgmtEnv)",
+  "reset_seed": 17,
+  "env_kwargs": {
+    "device": "cpu",
+    "forecast_mode": "deterministic",
+    "forecast_known_steps": 3,
+    "forecast_noise_std": 0.0,
+    "forecast_bias": 0.0,
+    "forecast_seed": 17,
+    "penalty_threshold": 0.0
+  },
+  "initial_state_checks": [
+    {"path": ["on_hand_inventory", "1"], "value": 2},
+    {"path": ["backlog", [1, 0]], "value": 0},
+    {"path": ["t"], "value": 0}
+  ],
+  "initial_attribute_checks": [
+    {"path": ["I", 0, 0], "value": 2}
+  ],
+  "actions": [[1], [1], [-1]],
+  "expected": [
+    {
+      "reward": 18,
+      "cost": 0,
+      "state_checks": [{"path": ["on_hand_inventory", "1"], "value": 1}, {"path": ["t"], "value": 1}],
+      "attribute_checks": [{"path": ["Ss", [1, 0], 1], "value": 2}, {"path": ["R", [2, 1], 1], "value": 1}]
+    },
+    {
+      "reward": 8,
+      "cost": 0,
+      "state_checks": [{"path": ["on_hand_inventory", "1"], "value": 1}, {"path": ["t"], "value": 2}],
+      "attribute_checks": [{"path": ["Ss", [1, 0], 2], "value": 1}, {"path": ["Bb", [1, 0], 3], "value": 1}, {"path": ["R", [2, 1], 2], "value": 1}]
+    },
+    {
+      "reward": -10,
+      "cost": 0,
+      "state_checks": [{"path": ["on_hand_inventory", "1"], "value": 0}, {"path": ["t"], "value": 3}],
+      "attribute_checks": [{"path": ["Ss", [1, 0], 3], "value": 1}, {"path": ["Bb", [1, 0], 4], "value": 2}]
+    }
+  ],
+  "analytical_total_reward": 16,
+  "counterexample": {
+    "rationale": "Skipping the period-1 order leaves no stock in period 2. The period-2 order provides only one unit in period 3; a second order in period 3 arrives after sales, costs 2, and has no terminal salvage. At period 3 the carried backlog is 2, so its penalty is 40 and total reward is -14.",
+    "actions": [[-1], [1], [1]],
+    "expected": [
+      {
+        "reward": 20,
+        "cost": 0,
+        "state_checks": [{"path": ["on_hand_inventory", "1"], "value": 0}],
+        "attribute_checks": [{"path": ["Ss", [1, 0], 1], "value": 2}, {"path": ["Bb", [1, 0], 2], "value": 0}]
+      },
+      {
+        "reward": -2,
+        "cost": 0,
+        "state_checks": [{"path": ["on_hand_inventory", "1"], "value": 1}],
+        "attribute_checks": [{"path": ["Ss", [1, 0], 2], "value": 0}, {"path": ["Bb", [1, 0], 3], "value": 2}]
+      },
+      {
+        "reward": -32,
+        "cost": 0,
+        "state_checks": [{"path": ["on_hand_inventory", "1"], "value": 1}],
+        "attribute_checks": [{"path": ["Ss", [1, 0], 3], "value": 1}, {"path": ["Bb", [1, 0], 4], "value": 3}, {"path": ["R", [2, 1], 3], "value": 1}]
+      }
+    ],
+    "analytical_total_reward": -14
+  }
+}

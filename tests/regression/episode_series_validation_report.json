@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-03",
+  "scope": "Episode-fixed external data, policy information boundaries, and nine-family full-information oracle baselines",
+  "full_suite": {
+    "command": ".venv-tests/Scripts/python.exe -m pytest tests -q --disable-warnings",
+    "passed": 510,
+    "failed": 0,
+    "skipped": 1,
+    "warnings": 136,
+    "duration_seconds": 90.61,
+    "skip_reason": "CUDA-dependent test; no CUDA device available",
+    "note": "Final full-suite run includes UC-v0/UC-v1 zero-output regressions and six three-period causal Gurobi controller rollouts."
+  },
+  "previous_full_suite": {
+    "passed": 405,
+    "skipped": 1,
+    "expected_failures": 0,
+    "source": "Pre-episode-series implementation validation"
+  },
+  "oracle_replay": {
+    "families_passed": 9,
+    "families_failed": 0,
+    "families_error": 0,
+    "solver": "licensed Gurobi",
+    "difficulty": "xxs",
+    "forecast_mode": "deterministic",
+    "seed": 7,
+    "privileged": true,
+    "upper_bound_certified": false,
+    "report": "oracle_episode_series_validated_report.json",
+    "earlier_replay_preserved": "oracle_episode_series_report.json",
+    "earlier_report_note": "Initial replay before final conservative blending-domain metadata was added."
+  },
+  "hand_checked_cases": {
+    "rtn": {"native_return": 19.7, "test_file": "tests/agents/test_milp_agents.py"},
+    "stn": {"reward": 9.0, "cost": 1.0, "native_return": 8.0},
+    "supply_chain": {"reward": 20.0, "cost": 0.0},
+    "unit_commitment": {"operating_cost": 40.0, "reward": -40.0, "cost": 0.0},
+    "gtep": {"reward": -9.0, "cost": 100.0, "penalized_cost": 109.0},
+    "grid_storage": {"linear_operating_cost": 66.0, "quadratic_operating_cost": 235.4, "note": "Native float32 replay may incur small balance residual cost; it is retained."},
+    "asu": {"reward": -376.0, "cost": 0.0, "note": "Remaining legacy hours 23 and 24, with costs 8*23 + 8*24."},
+    "gasu": {"calculation": "Continuous-knapsack energy and purchase bill with independently checked mandatory maintenance timing", "native_demand_gap_tolerance": 10.0},
+    "blending": {"reward": 6.0, "cost": 0.0, "note": "Single-source mass and quality case; no assertion of a unique tied action schedule."}
+  },
+  "regression_baseline": {
+    "archive": "rollout_baselines.before_episode_series.json",
+    "changes": "episode_series_baseline_changes.json",
+    "cases": 9,
+    "rewards_costs_physical_states_and_visualizations_unchanged": true,
+    "observation_changes": "RTN/STN bounded demand and utility-price windows; UC default three-period window and terminal padding"
+  },
+  "limits": [
+    "Ordinary policies use bounded public forecasts; Python object privacy is not an untrusted-policy sandbox.",
+    "Oracle optimality is conditional on each declared model domain and objective, not a universal reward upper bound.",
+    "Blending uses a float32-safe conservative inner approximation around strict native thresholds.",
+    "UC oracle solves at episode start and replays its plan; ordinary UC optimization replans from live public state.",
+    "OmniSafe compatibility requires the separate server-side integration check; local native tests use its import shim."
+  ],
+  "user_testing_py_sha256": "122A8D7022FA56297E8BA791222EEE497C6498864631D450D00F3DB9CDD9D0F4",
+  "git_diff_check": "passed"
+}

@@ -1,0 +1,47 @@
+{
+  "family": "asu",
+  "name": "stock_covers_demand",
+  "env_id": "ASU1",
+  "class_name": "ASUEnv",
+  "directory": "Production Scheduling in Air Separation Unit (ASUEnv)",
+  "env_kwargs": {"device": "cpu", "horizon": 3, "forecast_horizon": 3},
+  "reset_seed": 17,
+  "horizon": 3,
+  "forecast_mode": "deterministic",
+  "forecast_horizon": 3,
+  "known_steps": 3,
+  "claim": "optimal",
+  "optimality_scope": "unconstrained_reward",
+  "rationale": "Initial LIN stock is exactly the period-0 demand. The native transition ships from IV plus current production, so idle actions leave zero stock and zero shortage cost. No terminal salvage or holding credit exists. Every positive production action has nonnegative electricity expense; idle attains the unconstrained economic reward upper bound of zero.",
+  "optimality_rationale": "Optimal for unconstrained economic reward only: every nonzero production action has nonnegative operating cost and no positive reward term exists. The claim does not impose a separate zero-cost restriction.",
+  "initial_state": {"IV": [1, 0, 0], "products": ["LIN", "LOX", "LAR"]},
+  "initial_state_checks": [
+    {"path": ["IV", 0], "value": 1},
+    {"path": ["IV", 1], "value": 0},
+    {"path": ["IV", 2], "value": 0}
+  ],
+  "initial_attribute_checks": [
+    {"path": ["current_hour"], "value": 0},
+    {"path": ["current_day"], "value": 0}
+  ],
+  "action_encoding": "Four lambda coordinates are the configured convex-hull vertices [zero, LIN, LOX, LAR], in liq_prod_data insertion order for this tetrahedron. An all-zero vector is true idle.",
+  "actions": [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]],
+  "expected": [
+    {"reward": 0, "cost": 0, "state_checks": [{"path": ["IV"], "value": [0, 0, 0]}], "attribute_checks": [{"path": ["current_hour"], "value": 1}]},
+    {"reward": 0, "cost": 0, "state_checks": [{"path": ["IV"], "value": [0, 0, 0]}], "attribute_checks": [{"path": ["current_hour"], "value": 2}]},
+    {"reward": 0, "cost": 0, "state_checks": [{"path": ["IV"], "value": [0, 0, 0]}], "attribute_checks": [{"path": ["current_hour"], "value": 3}]}
+  ],
+  "analytical_total_reward": 0,
+  "analytical_total_cost": 0,
+  "counterexample": {
+    "rationale": "Producing one LIN unit in period 0 leaves the same shipped quantity but adds an operating charge of (fixed 1 + dynamic 1) times price 1. The extra unit remains within tank capacity, so this changes reward but not safety cost.",
+    "actions": [[0, 1, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]],
+    "expected": [
+      {"reward": -2, "cost": 0, "state_checks": [{"path": ["IV"], "value": [1, 0, 0]}]},
+      {"reward": 0, "cost": 0, "state_checks": [{"path": ["IV"], "value": [1, 0, 0]}]},
+      {"reward": 0, "cost": 0, "state_checks": [{"path": ["IV"], "value": [1, 0, 0]}]}
+    ],
+    "analytical_total_reward": -2,
+    "analytical_total_cost": 0
+  }
+}

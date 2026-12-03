@@ -1,0 +1,8 @@
+{
+  "agent": "llm",
+  "learning": {},
+  "execution": {
+    "action_sampling": {"seed": 2, "vary_by": ["run", "split", "episode", "trial"]},
+    "llm_decoding": {"seed": 3, "vary_by": ["run", "split", "episode", "trial"]}
+  }
+}

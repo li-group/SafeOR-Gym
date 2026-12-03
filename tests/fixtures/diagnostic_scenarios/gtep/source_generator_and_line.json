@@ -1,0 +1,17 @@
+{
+  "penalty_threshold": 0,
+  "env_init_cfgs": {
+    "action_sample": {"addgen": {"g": {"a": 0, "b": 0}}, "powflow": {"a_b": 0}},
+    "T": 3,
+    "window_len": 3,
+    "gencap": {"g": 2},
+    "maxgen": {"g": {"a": 1, "b": 0}},
+    "tlcap": {"a_b": 2},
+    "installcost": {"generators": {"g": 3}, "transmission": {"a_b": 1}},
+    "demand": {"a": {"1": 0, "2": 0, "3": 0}, "b": {"1": 2, "2": 2, "3": 2}},
+    "forecast_mode": "deterministic",
+    "forecast_known_steps": 3,
+    "forecast_noise_std": 0,
+    "forecast_bias": 0
+  }
+}

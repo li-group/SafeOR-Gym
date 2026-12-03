@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://safeor-gym.invalid/schemas/rollout-baseline-v1.schema.json",
+  "title": "SafeOR-Gym deterministic rollout baselines",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "comparison", "cases"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "comparison": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["atol", "rtol"],
+      "properties": {
+        "atol": {"type": "number", "minimum": 0},
+        "rtol": {"type": "number", "minimum": 0}
+      }
+    },
+    "cases": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["provenance", "result"],
+        "properties": {
+          "provenance": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["environment", "fixture", "policy", "seed", "source"],
+            "properties": {
+              "environment": {"type": "string", "minLength": 1},
+              "fixture": {"type": "string", "minLength": 1},
+              "policy": {"type": "string", "minLength": 1},
+              "seed": {"type": "integer"},
+              "source": {"type": "string", "minLength": 1}
+            }
+          },
+          "result": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "final_state",
+              "step_rewards",
+              "step_costs",
+              "episode_reward",
+              "episode_cost",
+              "terminated",
+              "visualization"
+            ],
+            "properties": {
+              "final_state": {"type": "object"},
+              "step_rewards": {"type": "array", "items": {"type": "number"}},
+              "step_costs": {"type": "array", "items": {"type": "number"}},
+              "episode_reward": {"type": "number"},
+              "episode_cost": {"type": "number"},
+              "terminated": {"type": "boolean"},
+              "visualization": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "renderer",
+                  "figure_title",
+                  "recorded_states",
+                  "recorded_actions",
+                  "axes"
+                ],
+                "properties": {
+                  "renderer": {"type": "string"},
+                  "figure_title": {"type": "string"},
+                  "recorded_states": {"type": "integer", "minimum": 0},
+                  "recorded_actions": {"type": "integer", "minimum": 0},
+                  "axes": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "title",
+                        "x_label",
+                        "y_label",
+                        "line_count",
+                        "collection_count"
+                      ],
+                      "properties": {
+                        "title": {"type": "string"},
+                        "x_label": {"type": "string"},
+                        "y_label": {"type": "string"},
+                        "line_count": {"type": "integer", "minimum": 0},
+                        "collection_count": {"type": "integer", "minimum": 0}
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

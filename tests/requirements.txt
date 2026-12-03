@@ -1,0 +1,11 @@
+pytest>=8,<10
+matplotlib>=3.7
+gymnasium>=1.0,<2
+pettingzoo>=1.24,<2
+statsmodels>=0.14
+numpy>=1.23
+scipy>=1.10
+pyyaml>=6
+torch>=1.10
+pyomo>=6.8
+ply>=3.11

@@ -1,0 +1,21 @@
+{
+  "validation_date": "2026-10-03",
+  "changes": [
+    "Blending propagates explicit file and JSON errors and does not hide configuration schema errors",
+    "Random policy and transition diagnostics migrated to algorithms/random_agents with nine family-specific policies"
+  ],
+  "full_suite_before_milp_addition": {
+    "passed": 395,
+    "skipped": 1,
+    "expected_failures": 0,
+    "warnings": 80,
+    "elapsed_seconds": 40.31
+  },
+  "focused_process_suite": {"passed": 15},
+  "focused_random_diagnostics_suite": {"passed": 39},
+  "rollout_baselines_sha256": "6DC8B0F57A7EBE7476D5CBA330D2FAF6D8FD55DD3EEAE21E1CB6D60E14107BCD",
+  "saved_rollout_baselines_unchanged": true,
+  "seeded_random_sampling_unchanged": true,
+  "user_testing_script_sha256": "122A8D7022FA56297E8BA791222EEE497C6498864631D450D00F3DB9CDD9D0F4",
+  "user_testing_script_unchanged": true
+}

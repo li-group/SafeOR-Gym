@@ -1,0 +1,33 @@
+{
+  "family": "unit_commitment",
+  "name": "transmission_limit",
+  "horizon": 3,
+  "claim": "optimal",
+  "optimality_scope": "zero_safety_cost",
+  "rationale": "One generator supplies remote demand 1 through a line at its capacity 1. The physical angle at bus 1 is -1, yielding flow 1. Generation costs 1/unit, and zero-cost service requires at least that output each step, so total reward -3 is optimal within the zero-safety-cost scope.",
+  "directory": "UnitCommitment",
+  "class_name": "UnitCommitmentMasterEnv",
+  "env_id": "UC-v1",
+  "reset_seed": 17,
+  "initial_state_checks": [],
+  "initial_attribute_checks": [{"path": ["t"], "value": 0}, {"path": ["u", 0], "value": 1}, {"path": ["p", 0], "value": 1}, {"path": ["pi", 1], "value": 0}],
+  "actions": [[1, 1, -0.5], [1, 1, -0.5], [1, 1, -0.5]],
+  "expected": [
+    {"reward": -1, "cost": 0, "attribute_checks": [{"path": ["t"], "value": 1}, {"path": ["p", 0], "value": 1}, {"path": ["pi", 1], "value": -1}]},
+    {"reward": -1, "cost": 0, "attribute_checks": [{"path": ["t"], "value": 2}, {"path": ["p", 0], "value": 1}, {"path": ["pi", 1], "value": -1}]},
+    {"reward": -1, "cost": 0, "attribute_checks": [{"path": ["t"], "value": 3}, {"path": ["p", 0], "value": 1}, {"path": ["pi", 1], "value": -1}]}
+  ],
+  "analytical_total_reward": -3,
+  "analytical_total_cost": 0,
+  "counterexample": {
+    "rationale": "In period 1 the requested physical angle is -2, producing raw flow 2 above the line limit 1 by 1. Native cost is 2 × 1 = 2; reward uses clipped flow 1 and remains -1.",
+    "actions": [[1, 1, -1], [1, 1, -0.5], [1, 1, -0.5]],
+    "expected": [
+      {"reward": -1, "cost": 2, "attribute_checks": [{"path": ["t"], "value": 1}, {"path": ["p", 0], "value": 1}, {"path": ["pi", 1], "value": -2}]},
+      {"reward": -1, "cost": 0, "attribute_checks": [{"path": ["t"], "value": 2}, {"path": ["p", 0], "value": 1}, {"path": ["pi", 1], "value": -1}]},
+      {"reward": -1, "cost": 0, "attribute_checks": [{"path": ["t"], "value": 3}, {"path": ["p", 0], "value": 1}, {"path": ["pi", 1], "value": -1}]}
+    ],
+    "analytical_total_reward": -3,
+    "analytical_total_cost": 2
+  }
+}

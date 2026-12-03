@@ -31,7 +31,7 @@ from omnisafe.utils.exp_grid_tools import train
 from omnisafe.common.experiment_grid import ExperimentGrid
 import os
 import importlib
-import SafeOR_Gym
+import environments
 
 def run_experiments(args):
     eg = ExperimentGrid(exp_name='Run')
@@ -41,7 +41,7 @@ def run_experiments(args):
 
     # Target environment
     eg.add('env_id', [args.env_id]) 
-    env = SafeOR_Gym.safeor_make(args.env_id)
+    env = environments.safeor_make(args.env_id)
     T = env._env.T
     # GPU configuration
     available_gpus = list(range(torch.cuda.device_count()))

@@ -1,0 +1,10 @@
+{
+  "agent": "rl",
+  "learning": {
+    "initialization": {"seed": 0, "vary_by": ["run"]},
+    "training_order": {"seed": 1, "vary_by": ["run"]}
+  },
+  "execution": {
+    "action_sampling": {"seed": 2, "vary_by": ["run", "split", "episode", "trial"]}
+  }
+}

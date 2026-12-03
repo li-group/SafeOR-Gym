@@ -1,0 +1,66 @@
+{
+  "family": "gasu",
+  "name": "purchase_required_three_period",
+  "env_id": "GASU-v0",
+  "class_name": "GASU",
+  "directory": "Integrated scheduling and maintenance (SchedMaintEnv)",
+  "env_kwargs": {"device": "cpu"},
+  "reset_seed": 17,
+  "horizon": 3,
+  "forecast_mode": "deterministic",
+  "forecast_horizon": 3,
+  "known_steps": 3,
+  "claim": "reference",
+  "optimality_scope": "reference_only",
+  "rationale": "Demand is [0,0,1] across the three native decision periods, and GASU has no product inventory: an external purchase only serves demand in its current period. The reference action buys one unit at t=2 for 5, computed natively as 2 times average specific energy 2.5 times average electricity price 1; production actions are held at zero. It has reward -5 and zero demand cost. With no external purchase, reward is 0 and the actual native demand-unsatisfaction cost is 0.5 at t=2. The compressors have positive capacity, so the trajectories isolate external purchase behavior and do not claim that purchase is optimal when local production is available.",
+  "initial_state_checks": [
+    {"path": ["TLCM"], "value": [0, 0, 0]},
+    {"path": ["TSLM"], "value": [0, 0, 0]},
+    {"path": ["CDM"], "value": [0, 0, 0]}
+  ],
+  "initial_attribute_checks": [
+    {"path": ["current_day"], "value": 0},
+    {"path": ["external_purchase_price"], "value": 5},
+    {"path": ["max_purchase_quantity"], "value": 1}
+  ],
+  "actions": [
+    [0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0, 1]
+  ],
+  "expected": [
+    {"reward": 0, "cost": 0, "state_checks": [{"path": ["TSLM"], "value": [1, 1, 1]}], "attribute_checks": [{"path": ["current_day"], "value": 1}]},
+    {"reward": 0, "cost": 0, "state_checks": [{"path": ["TSLM"], "value": [2, 2, 2]}], "attribute_checks": [{"path": ["current_day"], "value": 2}]},
+    {"reward": -5, "cost": 0, "state_checks": [{"path": ["TSLM"], "value": [3, 3, 3]}], "attribute_checks": [{"path": ["current_day"], "value": 3}]}
+  ],
+  "analytical_total_reward": -5,
+  "analytical_total_cost": 0,
+  "counterexample": {
+    "rationale": "No external purchases and zero production leave the final one-unit demand unmet. Native GASU charges Penalty_demand 0.5 times the one-unit shortage, while the per-period economic reward remains zero.",
+    "actions": [
+      [0, 0, 0, 0, 0, 0, 0],
+      [0, 0, 0, 0, 0, 0, 0],
+      [0, 0, 0, 0, 0, 0, 0]
+    ],
+    "expected": [
+      {"reward": 0, "cost": 0, "state_checks": [{"path": ["TSLM"], "value": [1, 1, 1]}]},
+      {"reward": 0, "cost": 0, "state_checks": [{"path": ["TSLM"], "value": [2, 2, 2]}]},
+      {"reward": 0, "cost": 0.5, "state_checks": [{"path": ["TSLM"], "value": [3, 3, 3]}]}
+    ],
+    "analytical_total_reward": 0,
+    "analytical_total_cost": 0.5
+  },
+  "purchase_checks": {
+    "actions": [
+      {"trajectory": "purchase", "period": 0, "index": 6, "value": 0},
+      {"trajectory": "purchase", "period": 1, "index": 6, "value": 0},
+      {"trajectory": "purchase", "period": 2, "index": 6, "value": 1},
+      {"trajectory": "no_purchase", "period": 2, "index": 6, "value": 0}
+    ],
+    "feasibility": [
+      {"root": "env", "path": ["external_purchase_price"], "value": 5},
+      {"root": "env", "path": ["max_purchase_quantity"], "value": 1},
+      {"root": "env", "path": ["compressors", "C1", "capacity"], "value": 1}
+    ]
+  }
+}

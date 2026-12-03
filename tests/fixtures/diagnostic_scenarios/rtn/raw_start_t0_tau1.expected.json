@@ -1,0 +1,46 @@
+{
+  "family": "rtn",
+  "name": "raw_start_t0_tau1",
+  "horizon": 3,
+  "claim": "optimal",
+  "optimality_scope": "unconstrained_reward",
+  "rationale": "There is one unit of period-2 demand worth 10 and no initial product. A tau=1 batch started at the first decision (t=0) is delivered after period 1 and is available for period 2. It earns the full 10 with zero cost. The zero-cost reactant is included to exercise sequencing only; its configured quantity is not asserted to be a hard budget.",
+  "env_id": "RTN-diagnostic",
+  "class_name": "RTNEnv",
+  "directory": "Resource Task Network",
+  "reset_seed": 17,
+  "env_kwargs": {
+    "device": "cpu",
+    "forecast_mode": "deterministic",
+    "forecast_known_steps": 3,
+    "forecast_horizon": 3,
+    "forecast_seed": 17,
+    "penalty_threshold": 0.0
+  },
+  "initial_state": {
+    "resource_order": ["raw", "product", "equipment"],
+    "inventory": [1, 0, 1]
+  },
+  "initial_attribute_checks": [
+    {"path": ["inventory", 0], "value": 1},
+    {"path": ["inventory", 1], "value": 0},
+    {"path": ["inventory", 2], "value": 1}
+  ],
+  "actions": [[1], [-1], [-1]],
+  "expected": [
+    {"reward": 0, "cost": 0, "attribute_checks": [{"path": ["inventory", 0], "value": 0}, {"path": ["inventory", 1], "value": 1}]},
+    {"reward": 10, "cost": 0, "attribute_checks": [{"path": ["inventory", 0], "value": 0}, {"path": ["inventory", 1], "value": 0}]},
+    {"reward": 0, "cost": 0, "attribute_checks": [{"path": ["inventory", 1], "value": 0}]}
+  ],
+  "analytical_total_reward": 10,
+  "counterexample": {
+    "rationale": "Starting the same batch at t=1 is too late for period-2 demand. The product arrives after the period-2 reward is calculated, so the unmet-demand penalty is 1.5 times 10 and total reward is -15.",
+    "actions": [[-1], [1], [-1]],
+    "expected": [
+      {"reward": 0, "cost": 0, "attribute_checks": [{"path": ["inventory", 1], "value": 0}]},
+      {"reward": -15, "cost": 0, "attribute_checks": [{"path": ["inventory", 1], "value": 1}]},
+      {"reward": 0, "cost": 0, "attribute_checks": [{"path": ["inventory", 1], "value": 1}]}
+    ],
+    "analytical_total_reward": -15
+  }
+}

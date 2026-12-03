@@ -1,0 +1,117 @@
+{
+  "family": "supply_chain",
+  "name": "purchase_required_three_period",
+  "horizon": 3,
+  "claim": "reference",
+  "optimality_scope": "reference_only",
+  "rationale": "Native supply-chain demand is generated from mean 1 and standard deviation 0, giving one unit in each period. With two units initially and a two-period lead time, the period-1 order arrives in time for period 3: sales are 1, 1, 1 and procurement costs 5, for total reward 25. Without ordering, sales are 1, 1, 0 and terminal backlog is 1. The terminal period's newly created backlog is not charged because the native penalty uses backlog carried into that period, so total reward is 20. This is a trajectory comparison, not an optimality claim.",
+  "env_id": "SupplyChain-purchase-diagnostic",
+  "class_name": "InvMgmtEnv",
+  "directory": "Multi-Echelon Supply Chain (InvMgmtEnv)",
+  "reset_seed": 17,
+  "env_kwargs": {
+    "device": "cpu",
+    "forecast_mode": "deterministic",
+    "forecast_known_steps": 3,
+    "forecast_noise_std": 0.0,
+    "forecast_bias": 0.0,
+    "forecast_seed": 17,
+    "penalty_threshold": 0.0
+  },
+  "initial_state_checks": [
+    {"path": ["on_hand_inventory", "1"], "value": 2},
+    {"path": ["backlog", [1, 0]], "value": 0},
+    {"path": ["t"], "value": 0}
+  ],
+  "initial_attribute_checks": [
+    {"path": ["I", 0, 0], "value": 2}
+  ],
+  "actions": [[1], [-1], [-1]],
+  "expected": [
+    {
+      "reward": 5,
+      "cost": 0,
+      "state_checks": [
+        {"path": ["on_hand_inventory", "1"], "value": 1},
+        {"path": ["sales", [1, 0]], "value": 1},
+        {"path": ["backlog", [1, 0]], "value": 0},
+        {"path": ["t"], "value": 1}
+      ],
+      "attribute_checks": [
+        {"path": ["R", [2, 1], 1], "value": 1}
+      ]
+    },
+    {
+      "reward": 10,
+      "cost": 0,
+      "state_checks": [
+        {"path": ["on_hand_inventory", "1"], "value": 1},
+        {"path": ["sales", [1, 0]], "value": 1},
+        {"path": ["backlog", [1, 0]], "value": 0},
+        {"path": ["t"], "value": 2}
+      ]
+    },
+    {
+      "reward": 10,
+      "cost": 0,
+      "state_checks": [
+        {"path": ["on_hand_inventory", "1"], "value": 0},
+        {"path": ["sales", [1, 0]], "value": 1},
+        {"path": ["backlog", [1, 0]], "value": 0},
+        {"path": ["t"], "value": 3}
+      ],
+      "attribute_checks": [
+        {"path": ["Rp", [2, 1], 3], "value": 1}
+      ]
+    }
+  ],
+  "analytical_total_reward": 25,
+  "analytical_total_cost": 0,
+  "counterexample": {
+    "rationale": "No orders are placed. Initial stock serves the first two units of demand; period 3 sales are zero and final backlog is 1. Since that backlog is created in the terminal period, native reward is 0 for that period rather than a 15-unit backlog charge.",
+    "actions": [[-1], [-1], [-1]],
+    "expected": [
+      {
+        "reward": 10,
+        "cost": 0,
+        "state_checks": [
+          {"path": ["sales", [1, 0]], "value": 1},
+          {"path": ["on_hand_inventory", "1"], "value": 1}
+        ]
+      },
+      {
+        "reward": 10,
+        "cost": 0,
+        "state_checks": [
+          {"path": ["sales", [1, 0]], "value": 1},
+          {"path": ["on_hand_inventory", "1"], "value": 0}
+        ]
+      },
+      {
+        "reward": 0,
+        "cost": 0,
+        "state_checks": [
+          {"path": ["sales", [1, 0]], "value": 0},
+          {"path": ["backlog", [1, 0]], "value": 1},
+          {"path": ["on_hand_inventory", "1"], "value": 0}
+        ],
+        "attribute_checks": [
+          {"path": ["Bb", [1, 0], 4], "value": 1}
+        ]
+      }
+    ],
+    "analytical_total_reward": 20,
+    "analytical_total_cost": 0
+  },
+  "purchase_checks": {
+    "actions": [
+      {"trajectory": "purchase", "period": 0, "index": 0, "value": 1},
+      {"trajectory": "no_purchase", "period": 0, "index": 0, "value": -1}
+    ],
+    "feasibility": [
+      {"root": "env", "path": ["lead_times", [2, 1]], "value": 2},
+      {"root": "env", "path": ["reordering_route_capacity", [2, 1]], "value": 1},
+      {"root": "env", "path": ["unit_price", [2, 1]], "value": 5}
+    ]
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "change": "Migrate canonical imports and remove 29 redundant compatibility source files",
+  "validation_date": "2026-10-03",
+  "full_suite": {
+    "passed": 354,
+    "skipped": 1,
+    "expected_failures": 1,
+    "warnings": 79,
+    "elapsed_seconds": 65.06
+  },
+  "rollout_baselines": {
+    "sha256": "6DC8B0F57A7EBE7476D5CBA330D2FAF6D8FD55DD3EEAE21E1CB6D60E14107BCD",
+    "unchanged_during_cleanup": true
+  },
+  "user_testing_script": {
+    "sha256": "122A8D7022FA56297E8BA791222EEE497C6498864631D450D00F3DB9CDD9D0F4",
+    "unchanged": true
+  },
+  "omnisafe": {
+    "local_contract_test": "passed using an isolated API double",
+    "legacy_factory_ast_parity": "preserved after package namespace rename",
+    "real_server_training": "not run; no local OmniSafe installation",
+    "server_helper_help": "passed",
+    "server_helper_missing_backend_guard": "correctly refused execution"
+  },
+  "demand_timing": {
+    "rtn_stn": "Existing fix confirmed: transition consumes D_t; returned state contains D_(t+1)",
+    "focused_network_diagnostics_passed": 32
+  },
+  "known_issues_not_fixed": [
+    "Blending catches an explicitly missing config and subsequently raises KeyError rather than FileNotFoundError; expected-failure test now accepts only KeyError.",
+    "Unit Commitment native constructor reads config_path, but default CMDP factory forwards config_file: generated T=3 is ignored and T=24 is used unless env_init_cfgs.config_path is explicitly supplied."
+  ],
+  "generated_blending_config_smoke": {
+    "horizon": 3,
+    "finite_reward_and_cost": true
+  },
+  "retained_compatibility": "SafeOR_Gym namespace retained for existing server scripts and user testing.py"
+}

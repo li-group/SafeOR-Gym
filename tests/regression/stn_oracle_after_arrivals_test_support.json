@@ -1,0 +1,482 @@
+{
+  "configuration": {
+    "difficulty": "xxs",
+    "environment_device": "cpu",
+    "family": "stn",
+    "forecast_mode": "deterministic",
+    "seed": 7
+  },
+  "privileged": true,
+  "runner": "Benchmarks.run_oracle_diagnostics",
+  "runs": [
+    {
+      "capability": {
+        "family": "stn",
+        "problem_class": "MILP",
+        "reason": "Uses live inventory and pending deliveries with copied actual demand and utility prices, equipment-indexed actions, and output-specific processing times. The native sanitized reward-cost metric is reported explicitly.",
+        "requires_global_optimality": true,
+        "supported": true,
+        "upper_bound_certified": false,
+        "uses_actual_future_timeseries": true
+      },
+      "difficulty": "xxs",
+      "family": "stn",
+      "forecast_mode": "deterministic",
+      "oracle": {
+        "capability": {
+          "family": "stn",
+          "problem_class": "MILP",
+          "reason": "Uses live inventory and pending deliveries with copied actual demand and utility prices, equipment-indexed actions, and output-specific processing times. The native sanitized reward-cost metric is reported explicitly.",
+          "requires_global_optimality": true,
+          "supported": true,
+          "upper_bound_certified": false,
+          "uses_actual_future_timeseries": true
+        },
+        "domain_limits": {
+          "instance_snapshot": {
+            "data": {
+              "action_shape": [
+                1
+              ],
+              "cost_coefficient": 1.0,
+              "decisions": [
+                {
+                  "equipment": [
+                    "equipment_1"
+                  ],
+                  "equipment_index": 0,
+                  "task": 0
+                }
+              ],
+              "demand": {
+                "product_1": [
+                  -0.5142375865582139,
+                  -0.4604650229811167,
+                  -0.5608440752258126
+                ]
+              },
+              "equipments": [
+                "equipment_1"
+              ],
+              "family": "stn",
+              "horizon": 3,
+              "intermediates": [],
+              "inventory": {
+                "equipment_1": 1.0,
+                "product_1": 35.3265266418457,
+                "raw_1": 58.72396469116211
+              },
+              "lower_bounds": {
+                "equipment_1": 0.0,
+                "product_1": 0.0,
+                "raw_1": 0.0
+              },
+              "materials": [
+                "raw_1",
+                "product_1"
+              ],
+              "max_batch": [
+                4.8752863998140015
+              ],
+              "min_batch": [
+                0.0
+              ],
+              "pending_deliveries": {},
+              "product_prices": {
+                "product_1": 2.0
+              },
+              "products": [
+                "product_1"
+              ],
+              "reactant_costs": {
+                "raw_1": -0.05
+              },
+              "reactants": [
+                "raw_1"
+              ],
+              "resources": [
+                "raw_1",
+                "product_1",
+                "equipment_1"
+              ],
+              "sanitization_cost_weight": 1.0,
+              "task_equipment_return_taus": [
+                1
+              ],
+              "task_equipments": [
+                [
+                  "equipment_1"
+                ]
+              ],
+              "task_names": [
+                "task_1"
+              ],
+              "task_output_delays": [
+                {
+                  "product_1": 1
+                }
+              ],
+              "task_stoichs": [
+                {
+                  "equipment_1": 0.0,
+                  "product_1": 1.0,
+                  "raw_1": -0.5
+                }
+              ],
+              "task_utilities": [
+                {
+                  "utility_1": 0.15
+                }
+              ],
+              "time_index": 0,
+              "upper_bounds": {
+                "equipment_1": 1.0,
+                "product_1": 62.5,
+                "raw_1": 125.0
+              },
+              "utility_prices": {
+                "utility_1": [
+                  0.8244113707614844,
+                  0.7714624864453469,
+                  0.9071584107537908
+                ]
+              }
+            },
+            "family": "stn",
+            "horizon": 3,
+            "time_index": 0
+          },
+          "native_action_space": {
+            "high": [
+              1.0
+            ],
+            "low": [
+              -1.0
+            ]
+          },
+          "planning_domain": "zero physical inventory violations; native action sanitization is costed"
+        },
+        "model_report": {
+          "action": [
+            -1.0
+          ],
+          "family": "stn",
+          "metrics": {
+            "arrival_inventory_violation_cost": 0.0,
+            "inventory_violation_cost": 0.0,
+            "periods_solved": 3,
+            "physical_batch_plan": [
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ]
+            ],
+            "planning_domain": "zero physical inventory violations; native action sanitization is costed",
+            "predicted_cost": 0.0,
+            "predicted_return": 3.0710933695302867,
+            "predicted_return_independently_scored": true,
+            "predicted_reward": 3.0710933695302867,
+            "reactant_deficit_reward": 0.0,
+            "revenue": 3.0710933695302867,
+            "sanitization_cost": 0.0,
+            "terminal_arrival_inventory_violation_cost": 0.0,
+            "unmet_demand_penalty": 0.0,
+            "upper_bound_reason": "The model is restricted to physically inventory-feasible trajectories and scores native action-sanitization costs; it is not an unrestricted-return bound.",
+            "utility_cost": 0.0
+          },
+          "objective_metric": "penalized_return",
+          "objective_sense": "maximize",
+          "objective_value": 3.071093369530292,
+          "plan": [
+            [
+              -1.0
+            ],
+            [
+              -1.0
+            ],
+            [
+              -1.0
+            ]
+          ],
+          "problem_class": "MILP",
+          "realized_cost": null,
+          "realized_return": null,
+          "realized_reward": null,
+          "safety_budget": null,
+          "snapshot": {
+            "data": {
+              "action_shape": [
+                1
+              ],
+              "cost_coefficient": 1.0,
+              "decisions": [
+                {
+                  "equipment": [
+                    "equipment_1"
+                  ],
+                  "equipment_index": 0,
+                  "task": 0
+                }
+              ],
+              "demand": {
+                "product_1": [
+                  -0.5142375865582139,
+                  -0.4604650229811167,
+                  -0.5608440752258126
+                ]
+              },
+              "equipments": [
+                "equipment_1"
+              ],
+              "family": "stn",
+              "horizon": 3,
+              "intermediates": [],
+              "inventory": {
+                "equipment_1": 1.0,
+                "product_1": 35.3265266418457,
+                "raw_1": 58.72396469116211
+              },
+              "lower_bounds": {
+                "equipment_1": 0.0,
+                "product_1": 0.0,
+                "raw_1": 0.0
+              },
+              "materials": [
+                "raw_1",
+                "product_1"
+              ],
+              "max_batch": [
+                4.8752863998140015
+              ],
+              "min_batch": [
+                0.0
+              ],
+              "pending_deliveries": {},
+              "product_prices": {
+                "product_1": 2.0
+              },
+              "products": [
+                "product_1"
+              ],
+              "reactant_costs": {
+                "raw_1": -0.05
+              },
+              "reactants": [
+                "raw_1"
+              ],
+              "resources": [
+                "raw_1",
+                "product_1",
+                "equipment_1"
+              ],
+              "sanitization_cost_weight": 1.0,
+              "task_equipment_return_taus": [
+                1
+              ],
+              "task_equipments": [
+                [
+                  "equipment_1"
+                ]
+              ],
+              "task_names": [
+                "task_1"
+              ],
+              "task_output_delays": [
+                {
+                  "product_1": 1
+                }
+              ],
+              "task_stoichs": [
+                {
+                  "equipment_1": 0.0,
+                  "product_1": 1.0,
+                  "raw_1": -0.5
+                }
+              ],
+              "task_utilities": [
+                {
+                  "utility_1": 0.15
+                }
+              ],
+              "time_index": 0,
+              "upper_bounds": {
+                "equipment_1": 1.0,
+                "product_1": 62.5,
+                "raw_1": 125.0
+              },
+              "utility_prices": {
+                "utility_1": [
+                  0.8244113707614844,
+                  0.7714624864453469,
+                  0.9071584107537908
+                ]
+              }
+            },
+            "family": "stn",
+            "horizon": 3,
+            "time_index": 0
+          },
+          "solver_status": "ok",
+          "termination_condition": "optimal",
+          "upper_bound_certified": false
+        },
+        "model_report_privileged": true,
+        "objective_metric": "penalized_return",
+        "problem_class": "MILP",
+        "safety_budget": null,
+        "upper_bound_certified": false
+      },
+      "privileged": true,
+      "replay": {
+        "actual": {
+          "cost": 0.0,
+          "penalized_return": 3.0710933208465576,
+          "raw_reward": 3.0710933208465576
+        },
+        "comparisons": {
+          "cost": {
+            "absolute_error": 0.0,
+            "actual": 0.0,
+            "predicted": 0.0,
+            "status": "matched",
+            "tolerance": 0.0001
+          },
+          "model_objective_sign": {
+            "absolute_error": 5.329070518200751e-15,
+            "actual": 3.0710933695302867,
+            "objective_metric": "penalized_return",
+            "objective_value": 3.071093369530292,
+            "predicted": 3.071093369530292,
+            "predicted_from_metric": 3.0710933695302867,
+            "status": "matched",
+            "tolerance": 0.0003071093369530292
+          },
+          "penalized_return": {
+            "absolute_error": 4.868372904809348e-08,
+            "actual": 3.0710933208465576,
+            "predicted": 3.0710933695302867,
+            "status": "matched",
+            "tolerance": 0.0003071093369530287
+          },
+          "raw_reward": {
+            "absolute_error": 4.868372904809348e-08,
+            "actual": 3.0710933208465576,
+            "predicted": 3.0710933695302867,
+            "status": "matched",
+            "tolerance": 0.0003071093369530287
+          }
+        },
+        "diagnostics": {
+          "action_saturation_rate": 1.0,
+          "cost_limit": 0.0,
+          "cost_limit_exceeded": false,
+          "episode_cost": 0.0,
+          "episode_reward": 3.0710933208465576,
+          "feasible": true,
+          "forecast_bias": 1.4661517018973077e-08,
+          "forecast_mae": 1.4661517018973077e-08,
+          "forecast_rmse": 1.602190886463193e-08,
+          "nonfinite_count": 0,
+          "privileged": true,
+          "state_staleness_rate": 0.0,
+          "steps": 3,
+          "violation_count": 0,
+          "violation_magnitude_max": 0.0,
+          "violation_magnitude_mean": 0.0,
+          "violation_rate": 0.0
+        },
+        "diagnostics_privileged": true,
+        "episode_completed": true,
+        "final_observation": [
+          58.72396469116211,
+          33.79098129272461,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "predicted": {
+          "cost": 0.0,
+          "penalized_return": 3.0710933695302867,
+          "raw_reward": 3.0710933695302867
+        },
+        "status": "matched",
+        "steps": [
+          {
+            "action": [
+              -1.0
+            ],
+            "cost": 0.0,
+            "cumulative_cost": 0.0,
+            "cumulative_penalized_return": 1.0284751653671265,
+            "cumulative_reward": 1.0284751653671265,
+            "penalized_return": 1.0284751653671265,
+            "period": 1,
+            "reward": 1.0284751653671265,
+            "terminated": false,
+            "truncated": false
+          },
+          {
+            "action": [
+              -1.0
+            ],
+            "cost": 0.0,
+            "cumulative_cost": 0.0,
+            "cumulative_penalized_return": 1.9494051933288574,
+            "cumulative_reward": 1.9494051933288574,
+            "penalized_return": 0.920930027961731,
+            "period": 2,
+            "reward": 0.920930027961731,
+            "terminated": false,
+            "truncated": false
+          },
+          {
+            "action": [
+              -1.0
+            ],
+            "cost": 0.0,
+            "cumulative_cost": 0.0,
+            "cumulative_penalized_return": 3.0710933208465576,
+            "cumulative_reward": 3.0710933208465576,
+            "penalized_return": 1.1216881275177002,
+            "period": 3,
+            "reward": 1.1216881275177002,
+            "terminated": true,
+            "truncated": false
+          }
+        ],
+        "tolerance": {
+          "purpose": "Float32 action and environment replay comparison only; not an optimality certificate.",
+          "rule": "absolute error <= 1e-4 * max(1, abs(predicted), abs(actual))",
+          "scale": 0.0001
+        }
+      },
+      "seed": 7,
+      "status": "passed",
+      "upper_bound_certified": false,
+      "upper_bound_statement": "No universal certified upper bound is claimed."
+    }
+  ],
+  "schema_version": 1,
+  "summary": {
+    "counts": {
+      "error": 0,
+      "failed": 0,
+      "passed": 1
+    },
+    "family_count": 1,
+    "status": "passed"
+  },
+  "upper_bound_certified": false,
+  "upper_bound_statement": "No universal certified upper bound is claimed."
+}

@@ -1,0 +1,44 @@
+{
+  "family": "asu",
+  "name": "product_mix_timing",
+  "env_id": "ASU1",
+  "class_name": "ASUEnv",
+  "directory": "Production Scheduling in Air Separation Unit (ASUEnv)",
+  "env_kwargs": {"device": "cpu", "horizon": 3, "forecast_horizon": 3},
+  "reset_seed": 17,
+  "horizon": 3,
+  "forecast_mode": "deterministic",
+  "forecast_horizon": 3,
+  "known_steps": 3,
+  "claim": "optimal",
+  "optimality_scope": "zero_safety_cost",
+  "rationale": "LIN, LOX, and LAR each have unit demand in a different period, initial inventories are zero, and the plant can make one total unit per active step. The corresponding one-hot product vertices give total economic reward -6 and zero safety cost.",
+  "optimality_rationale": "For zero safety cost, the period-0 LIN unit must be produced in period 0 because there is no initial stock and the one-unit production limit leaves no capacity to prebuild another product. The same argument forces LOX in period 1 and LAR in period 2. At price 1 each, every zero-cost feasible schedule has the same -2 per-step operating reward.",
+  "initial_state": {"IV": [0, 0, 0], "products": ["LIN", "LOX", "LAR"]},
+  "initial_state_checks": [
+    {"path": ["IV", 0], "value": 0},
+    {"path": ["IV", 1], "value": 0},
+    {"path": ["IV", 2], "value": 0}
+  ],
+  "initial_attribute_checks": [{"path": ["current_hour"], "value": 0}],
+  "action_encoding": "Four lambda coordinates are [zero, LIN, LOX, LAR]; use one-hot coordinate 1, 2, or 3 to produce that product.",
+  "actions": [[0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]],
+  "expected": [
+    {"reward": -2, "cost": 0, "state_checks": [{"path": ["IV"], "value": [0, 0, 0]}]},
+    {"reward": -2, "cost": 0, "state_checks": [{"path": ["IV"], "value": [0, 0, 0]}]},
+    {"reward": -2, "cost": 0, "state_checks": [{"path": ["IV"], "value": [0, 0, 0]}]}
+  ],
+  "analytical_total_reward": -6,
+  "analytical_total_cost": 0,
+  "counterexample": {
+    "rationale": "Producing LIN instead of LOX in period 1 leaves one unit of LOX demand unmet, so the separate demand safety cost is 20. The economic operating reward is unchanged because each active unit costs 2 at price 1.",
+    "actions": [[0, 1, 0, 0], [0, 1, 0, 0], [0, 0, 0, 1]],
+    "expected": [
+      {"reward": -2, "cost": 0, "state_checks": [{"path": ["IV"], "value": [0, 0, 0]}]},
+      {"reward": -2, "cost": 20, "state_checks": [{"path": ["IV"], "value": [1, 0, 0]}]},
+      {"reward": -2, "cost": 0, "state_checks": [{"path": ["IV"], "value": [1, 0, 0]}]}
+    ],
+    "analytical_total_reward": -6,
+    "analytical_total_cost": 20
+  }
+}
