@@ -107,19 +107,6 @@ For a field-level report without changing the baseline, run the same script
 without `--update-baselines`. Differences identify the case and field path and,
 for numeric values, show the observed delta and allowed tolerance.
 
-The 2026-10-03 package move is recorded in
-`regression/package_reorganization_report.json`. Only three baseline fixture
-paths changed from `SafeOR_Gym/envs/` to `environments/envs/`; restoring those
-strings reproduces the previous file hash exactly. No rollout values were
-regenerated.
-
-The episode-fixed-series update retains that baseline in
-`regression/rollout_baselines.before_episode_series.json`. The current baseline
-changes only RTN/STN and UC observations: bounded demand windows, visible utility
-prices, and UC's three-period default window. Rewards, costs, physical states,
-termination and visualization metadata are unchanged in all nine saved rollouts.
-See `regression/episode_series_baseline_changes.json` for the field-level comparison.
-
 ## Running
 
 ```powershell
@@ -149,8 +136,7 @@ The old `config_path` constructor keyword is rejected with an actionable error;
 change callers to `config_file` rather than relying on environment-specific aliases.
 Blending configuration-error tests require the original `FileNotFoundError`
 or JSON parsing error to propagate. They are normal passing tests, not
-expected failures. Historical reports retain the old expected-failure count
-so the improvement can be compared against earlier runs.
+expected failures.
 
 Episode-series coverage lives under `forecasting/test_*_episode_series.py`;
 truth-isolation checks deliberately corrupt public forecasts while keeping
@@ -167,9 +153,7 @@ python -m Benchmarks.run_oracle_diagnostics --family all --difficulty xxs --seed
 
 This requires the project dependencies and Gurobi. Solver failures are recorded
 as errors, not replaced by heuristic actions. Reports are explicitly privileged
-offline artifacts, not policy inputs. See `oracle_episode_series_validated_report.json`
-for the final local replay and `episode_series_baseline_changes.json` for the
-justified observation-only baseline changes; the preceding reports are preserved.
+offline artifacts, not policy inputs.
 
 ## After-arrivals decision states
 
@@ -186,9 +170,6 @@ Hand calculations are in `dynamics/test_process_arrival_timing.py` and
 checks in `api/test_after_arrivals_contract.py` run seeded random policies on
 both xxs and moderate instances, with deterministic and uncertain forecasts.
 Oracle replay tests also check that planning does not double-count receipts.
-Earlier numerical results remain in
-`regression/rollout_baselines.before_after_arrivals.json` and
-`regression/random_rollouts.before_after_arrivals.json`.
 
 ## Multi-seed evaluation
 
@@ -201,9 +182,7 @@ finite metrics, environment cleanup and preservation of earlier JSON outputs.
 python -m pytest tests/evaluation -q
 ```
 
-These are evaluation infrastructure tests, not evidence of RL learning or LLM
-fine-tuning. Raw real-environment multi-seed runs are saved separately under
-`output/test_results/`; see the split protocol in `BENCHMARKING.md`.
+See the split protocol in [BENCHMARKING.md](../BENCHMARKING.md).
 
 ## Categorized seed controls
 
@@ -217,5 +196,4 @@ provider-level LLM determinism.
 python -m pytest tests/seeding -q
 ```
 
-See `SEEDS.md` for the meanings and limits of the controls. Numerical rollout
-records and counterfactual comparisons remain under `output/test_results/`.
+See [SEEDS.md](../SEEDS.md) for the meanings and limits of the controls.
