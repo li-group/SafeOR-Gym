@@ -220,6 +220,7 @@ class UnitCommitmentMILPAgent(MILPOracleAgent):
                 else "deterministic_profile"
             ),
             "production_price_profile": None if price is None else price.tolist(),
+            "surplus_charge": float(getattr(env, "surplus_charge", 0.0)),
             "uses_forecasts": False,
             "initial_commitment": np.asarray(env.u0, dtype=float).tolist(),
             "initial_power": np.asarray(env.p0, dtype=float).tolist(),
@@ -242,7 +243,9 @@ class UnitCommitmentMILPAgent(MILPOracleAgent):
 
     @staticmethod
     def _replace_cost_equalities_with_objective(
-        model: Any, production_price_profile: np.ndarray | None = None
+        model: Any,
+        production_price_profile: np.ndarray | None = None,
+        surplus_charge: float = 0.0,
     ) -> str:
         """Keep the native linear constraints and make the objective direct."""
 
@@ -275,12 +278,19 @@ class UnitCommitmentMILPAgent(MILPOracleAgent):
             for n in model.buses
         )
         reserve_penalty = sum(model.C_RP * model.sr[t] for t in model.T_set)
-        model.obj.set_value(production + startup + shutdown + load_shedding + reserve_penalty)
+        surplus = float(surplus_charge) * sum(
+            model.s_neg[t, n] for t in model.T_set for n in model.buses
+        )
+        model.obj.set_value(
+            production + startup + shutdown + load_shedding + reserve_penalty + surplus
+        )
         return "MIQP" if any(abs(float(model.a[i])) > 1e-12 for i in model.generators) else "MILP"
 
     @staticmethod
     def _score_reward(
-        model: Any, production_price_profile: np.ndarray | None = None
+        model: Any,
+        production_price_profile: np.ndarray | None = None,
+        surplus_charge: float = 0.0,
     ) -> float:
         """Recompute the native reward components from the solved schedule."""
 
@@ -309,6 +319,21 @@ class UnitCommitmentMILPAgent(MILPOracleAgent):
                 for n in model.buses
             )
             total_cost += float(model.C_RP) * float(pyo.value(model.sr[t]))
+            for n in model.buses:
+                generation = sum(
+                    float(pyo.value(model.p[t, i])) for i in model.bus_gen[n]
+                )
+                flow_in = sum(
+                    float(pyo.value(model.f[t, line]))
+                    for line in model.to_bus_lines[n]
+                )
+                flow_out = sum(
+                    float(pyo.value(model.f[t, line]))
+                    for line in model.from_bus_lines[n]
+                )
+                demand = float(pyo.value(model.demand[t, n]))
+                surplus = max(generation + flow_in - flow_out - demand, 0.0)
+                total_cost += float(surplus_charge) * surplus
         return -total_cost
 
     def _action_plan(self, env: Any, model: Any) -> np.ndarray:
@@ -365,7 +390,10 @@ class UnitCommitmentMILPAgent(MILPOracleAgent):
         native_env.T = snapshot.horizon
         native_env.deterministic_demand = demand.copy()
         model = _native_uc_module().create_model(native_env)
-        problem_class = self._replace_cost_equalities_with_objective(model, price)
+        surplus_charge = float(snapshot.data["surplus_charge"])
+        problem_class = self._replace_cost_equalities_with_objective(
+            model, price, surplus_charge
+        )
 
         opt = self.solver
         if problem_class == "MIQP" and isinstance(opt, str) and opt.lower() in {"gurobi", "gurobi_direct", "gurobi_persistent"}:
@@ -378,7 +406,11 @@ class UnitCommitmentMILPAgent(MILPOracleAgent):
             model, opt, tee=self.tee, problem_class=f"UC {problem_class}"
         )
         value = objective_value(model)
-        reward = self._score_reward(model, price)
+        reward = self._score_reward(model, price, surplus_charge)
+        predicted_surplus_charge = surplus_charge * sum(
+            max(float(pyo.value(model.s_neg[t, n])), 0.0)
+            for t in model.T_set for n in model.buses
+        )
         if not np.isclose(reward, -value, rtol=1e-7, atol=1e-5):
             raise MILPOracleError(
                 f"UC objective/reward mismatch: objective={value}, reward={reward}."
@@ -404,6 +436,7 @@ class UnitCommitmentMILPAgent(MILPOracleAgent):
             metrics={
                 "periods_solved": snapshot.horizon,
                 "predicted_reward": reward,
+                "predicted_surplus_charge": predicted_surplus_charge,
                 "predicted_cost": 0.0,
                 "predicted_reward_independently_scored": True,
                 "uses_forecasts": False,

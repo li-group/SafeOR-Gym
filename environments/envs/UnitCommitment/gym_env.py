@@ -66,6 +66,7 @@ SharedForecastModel = _forecasting.ForecastModel
 episode_rng = _forecasting.episode_rng
 _penalties = _load_shared_environment_module("penalties")
 penalty_threshold_from_config = _penalties.penalty_threshold_from_config
+surplus_charge_from_config = _penalties.surplus_charge_from_config
 threshold_violation = _penalties.threshold_violation
 
 
@@ -152,6 +153,7 @@ class UnitCommitmentMasterEnv(gym.Env):
         "penalty_factor_fmin": float,
         "penalty_factor_fmax": float,
         "penalty_threshold": float,
+        "surplus_charge": float,
         "T": int,
         "num_gen": int,
         "num_bus": int,
@@ -233,6 +235,9 @@ class UnitCommitmentMasterEnv(gym.Env):
         self.penalty_factor_fmin = 0.1
         self.penalty_factor_fmax = 0.1
         self.penalty_threshold = 0.0
+        self.surplus_charge = 0.0
+        self.unmet_demand = 0.0
+        self.last_surplus_charge = 0.0
 
         self.T = 24
         self._max_episode_steps = self.T
@@ -356,6 +361,7 @@ class UnitCommitmentMasterEnv(gym.Env):
         direct_forecast_mode = 'forecast_mode' in kwargs
         if config_file is not None:
             self.env_config = self.load_config(config_file, env_id=self.env_id)
+            self.surplus_charge = float(self.env_config.get("surplus_charge", 0.0))
             if self.env_config.get('model_type') == 'normal' and 'forecast_mode' not in self.env_config:
                 self.forecast_mode = None
         self.config_file = str(config_file) if config_file is not None else None
@@ -563,6 +569,8 @@ class UnitCommitmentMasterEnv(gym.Env):
         self.truncated = False
         self.reward = 0
         self.cost = 0
+        self.unmet_demand = 0.0
+        self.last_surplus_charge = 0.0
 
         self.pi = self.pi0
         self.p_prev = np.array([self.p0_prev[i] for i in self.generators], dtype=float)
@@ -971,6 +979,10 @@ class UnitCommitmentMasterEnv(gym.Env):
         flow = flow_new
         # compute the power slack
         overflow, underflow = self._compute_power_slack(p_new, flow, demand)
+        self.unmet_demand = float(np.sum(underflow))
+        self.last_surplus_charge = float(
+            self.surplus_charge * np.sum(overflow)
+        )
 
         # compute the reward
         production_reward = self._compute_production_reward(p_new)
@@ -980,6 +992,7 @@ class UnitCommitmentMasterEnv(gym.Env):
         reserve_shortfall_reward = self._compute_reservation_reward(reserve)
         reward = (production_reward + startup_reward + shutdown_reward +
                         load_shedding_reward + reserve_shortfall_reward)
+        reward -= self.last_surplus_charge
         return reward
 
     def _compute_cost(self, on_off: np.ndarray, power: np.ndarray, angle: np.ndarray,
@@ -1120,7 +1133,10 @@ class UnitCommitmentMasterEnv(gym.Env):
             self.reward - self.cost,  # reward (negative) "-" cost (positive)
             self.terminated,
             self.truncated,
-            {}
+            {
+                "unmet_demand": self.unmet_demand,
+                "surplus_charge": self.last_surplus_charge,
+            }
         )
 
     @property
@@ -1140,6 +1156,8 @@ class UnitCommitmentMasterEnv(gym.Env):
         with open(path, 'r') as f:
             cfg = json.load(f)
 
+        configured_surplus_charge = surplus_charge_from_config(cfg)
+
         base_cfg = cfg.get('common', {})
         if env_id in cfg:
             env_cfg = cfg[env_id]
@@ -1149,6 +1167,7 @@ class UnitCommitmentMasterEnv(gym.Env):
             env_cfg = cfg
 
         merged = {**base_cfg, **env_cfg}
+        merged["surplus_charge"] = configured_surplus_charge
 
         def _int_keyed_dict(d):
             return {int(k): v for k, v in d.items()}

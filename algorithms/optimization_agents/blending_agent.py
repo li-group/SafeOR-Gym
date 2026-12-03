@@ -99,6 +99,18 @@ class BlendingRollingOptimizationAgent(BlendingOptimizationAgent):
         from pyomo.environ import value
 
         model = module.build_optimization_model(model_env)
+        if snapshot.horizon == snapshot.remaining:
+            surplus_charge = float(getattr(physical_env, "surplus_charge", 0.0))
+            if surplus_charge > 0.0:
+                terminal_period = snapshot.horizon
+                ending_owned_material = (
+                    sum(model.source_inv[source, terminal_period] for source in model.sources)
+                    + sum(model.blend_inv[blender, terminal_period] for blender in model.blenders)
+                    + sum(model.demand_inv[demand, terminal_period] for demand in model.demands)
+                )
+                model.obj.set_value(
+                    model.obj.expr - surplus_charge * ending_owned_material
+                )
         for source in model.sources:
             model.material_balance_rule1_1[source, 0].set_value(
                 model.source_inv[source, 0]

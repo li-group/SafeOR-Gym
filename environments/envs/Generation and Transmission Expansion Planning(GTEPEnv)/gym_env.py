@@ -9,7 +9,12 @@ import torch.nn.functional as F
 import os, sys
 from utils import assign_env_config,flatten_and_track_mappings,reconstruct_dict,convert_dict_to_tuple_keys,flatten_dict
 from typing import Any, ClassVar, List, Tuple, Optional, Dict
-from environments.penalties import penalty_threshold_from_config, threshold_violation
+from environments.penalties import (
+    ENERGY_ROUNDOFF_ATOL,
+    penalty_threshold_from_config,
+    surplus_charge_from_config,
+    threshold_violation,
+)
 
 try:
     from environments.forecasting import (
@@ -128,6 +133,10 @@ class Generator_transmission_expansion_env(gym.Env):
         self.forecast_bias = 0.0
         self.initial_state = None
         self.penalty_threshold = 0.0
+        self.surplus_charge = 0.0
+        self.unmet_demand = 0.0
+        self.unused_available_capacity = 0.0
+        self.last_surplus_charge = 0.0
         self.config_file = kwargs.get('config_file', '')
         forecast_overrides = {
             key: kwargs.pop(key)
@@ -147,6 +156,12 @@ class Generator_transmission_expansion_env(gym.Env):
             if threshold_is_explicit
             else penalty_threshold_from_config(env_config)
         )
+        charge_config = (
+            env_config
+            if "surplus_charge" in env_config
+            else env_config.get("env_init_cfgs", {})
+        )
+        self.surplus_charge = surplus_charge_from_config(charge_config)
         for key, value in forecast_overrides.items():
             setattr(self, key, value)
         if self.forecast_mode in ('unbiased', 'biased'):
@@ -236,6 +251,9 @@ class Generator_transmission_expansion_env(gym.Env):
         self.cost_ep = 0
         self.cost = 0
         self.reward = 0
+        self.unmet_demand = 0.0
+        self.unused_available_capacity = 0.0
+        self.last_surplus_charge = 0.0
         self.get_new_start_state()
         self.truncated  = self.terminated = False
         self.flatt_state, _ = flatten_and_track_mappings(self.state)
@@ -295,12 +313,18 @@ class Generator_transmission_expansion_env(gym.Env):
         demand = self.exogenous.at(
             self.t if period_index is None else period_index
         )["demand"]
+        self.unmet_demand = 0.0
+        surplus_quantity = 0.0
         for region_index, r in enumerate(self.regions):
             total_avail = sum(self.state["num_gen"][(i,r)]*self.gencap[i] for i in self.generators)
             if(len(self.transmission_lines)>0):
                 total_avail+=sum(action["powflow_tup"][l] for l in action["powflow_tup"].keys() if l[1]==r)
-            if(demand[region_index] > total_avail):
-                shortfall = demand[region_index] - total_avail
+            shortfall = max(float(demand[region_index]) - float(total_avail), 0.0)
+            if shortfall <= ENERGY_ROUNDOFF_ATOL:
+                shortfall = 0.0
+            self.unmet_demand += shortfall
+            surplus_quantity += max(float(total_avail) - float(demand[region_index]), 0.0)
+            if shortfall > 0.0:
                 penalized_shortfall = threshold_violation(
                     shortfall, self.penalty_threshold
                 )
@@ -309,6 +333,8 @@ class Generator_transmission_expansion_env(gym.Env):
                     dem_cost += penalty
                     self.pens_step['Number of Demand violations'] += 1
                     self.pens_step['Total penalty: Demand violations'] += penalty
+        self.unused_available_capacity = float(surplus_quantity)
+        self.last_surplus_charge = float(self.surplus_charge * surplus_quantity)
         return dem_cost
 
     def sanitize_action(self,action_scaled):
@@ -349,6 +375,7 @@ class Generator_transmission_expansion_env(gym.Env):
         cost = bounds_cost+self.compute_cost_demand_satisfaction(
             action, period_index=self.t - 1
         )
+        reward -= self.last_surplus_charge
         self.reward_ep+=reward
         self.cost_ep+=cost
         self.reward = reward
@@ -360,7 +387,17 @@ class Generator_transmission_expansion_env(gym.Env):
         for k in self.env_spec_log.keys():
             self.env_spec_log[k] += self.pens_step[k]
         flatt_state_tensor = th.tensor(self.flatt_state, device=self._device)
-        return flatt_state_tensor, th.tensor(reward-cost, device=self._device), th.tensor(self.terminated, device=self._device), th.tensor(self.truncated, device=self._device), {}
+        return (
+            flatt_state_tensor,
+            th.tensor(reward-cost, device=self._device),
+            th.tensor(self.terminated, device=self._device),
+            th.tensor(self.truncated, device=self._device),
+            {
+                "unmet_demand": self.unmet_demand,
+                "unused_available_capacity": self.unused_available_capacity,
+                "surplus_charge": self.last_surplus_charge,
+            },
+        )
     
     @property
     def max_episode_steps(self) -> int:

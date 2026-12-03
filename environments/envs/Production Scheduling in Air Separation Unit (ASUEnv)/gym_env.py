@@ -29,6 +29,7 @@ from environments.forecasting import ForecastConfig, ForecastModel
 from environments.exogenous import EpisodeExogenousData
 from environments.penalties import (
     penalty_threshold_from_config,
+    surplus_charge_from_config,
     threshold_violation,
     validate_penalty_threshold,
 )
@@ -147,6 +148,8 @@ class ASUEnv(gym.Env):
         else:
             self.config_file = str(config_path)
             config_data = load_config(config_path)
+        self.surplus_charge = surplus_charge_from_config(config_data)
+        config_data.pop("surplus_charge", None)
         # Load and assign configuration, Load and stash raw config, then assign each field
         configured_threshold = penalty_threshold_from_config(config_data)
         if "penalty_threshold" in kwargs:
@@ -717,6 +720,7 @@ class ASUEnv(gym.Env):
 
         # --- Production Cost and Production Vector ---
         production_vector, prod_cost = self.compute_reward(lambda_action)
+        unmet_demand = np.zeros(len(self.products), dtype=np.float64)
 
         # PENALTY 1: DEMAND SHORTFALL.  Generated benchmark instances use one
         # decision per period; the historical configuration retains its
@@ -731,12 +735,14 @@ class ASUEnv(gym.Env):
             ).copy()
             ship_quantity = np.minimum(self.demand_today, self.IV + production_vector)
             self.IV += production_vector - ship_quantity
+            unmet_demand = np.maximum(self.demand_today - ship_quantity, 0.0)
             demand_penalty = self.compute_demand_cost(ship_quantity)
         elif self.current_hour == 23:
             # At hour 23, we need to ship out the demand for the day
             ship_quantity = np.minimum(self.demand_today, self.IV + production_vector)  # since, we can ship only what we have in inventory
             # Update inventory after shipping
             self.IV += production_vector - ship_quantity
+            unmet_demand = np.maximum(self.demand_today - ship_quantity, 0.0)
             demand_penalty = self.compute_demand_cost(ship_quantity)
         else:
             # For other hours, just update inventory with production
@@ -746,14 +752,23 @@ class ASUEnv(gym.Env):
         # PENALTY 2: INVENTORY 
         inventory_penalty = self.compute_inventory_penalty()
 
+        next_time = self.current_hour + 1 if self._benchmark_mode else self.current_day * 24 + self.current_hour + 1
+        will_terminate = next_time >= self.T
+        terminal_inventory = np.maximum(np.minimum(self.IV, self.iv_high), 0.0)
+        surplus_charge = (
+            float(self.surplus_charge) * float(terminal_inventory.sum())
+            if will_terminate
+            else 0.0
+        )
+
         # Positive cost (penalties) incurred
         self.cost_ep += inventory_penalty + demand_penalty
         cost = inventory_penalty + demand_penalty
         self.cost = cost
 
         # Reward is negative of operational expense
-        self.reward_ep += - prod_cost
-        reward = - prod_cost
+        reward = -prod_cost - surplus_charge
+        self.reward_ep += reward
         self.reward = reward
 
         # Increment simulation time and day
@@ -780,7 +795,10 @@ class ASUEnv(gym.Env):
         # print(self.env_spec_log)
 
         # PRINT flattened OBS SPACE dimension throughout the episode to check.
-        return flatt_state_tensor, th.tensor(reward-cost, dtype = th.float32, device=self._device), th.tensor(self.terminated, dtype = th.bool, device=self._device), th.tensor(self.truncated, dtype = th.bool, device=self._device), {}
+        return flatt_state_tensor, th.tensor(reward-cost, dtype = th.float32, device=self._device), th.tensor(self.terminated, dtype = th.bool, device=self._device), th.tensor(self.truncated, dtype = th.bool, device=self._device), {
+            "unmet_demand": float(np.asarray(unmet_demand, dtype=np.float64).sum()),
+            "surplus_charge": float(surplus_charge),
+        }
         
 
     def _get_state(self, mode):

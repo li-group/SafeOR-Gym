@@ -18,8 +18,19 @@ from .base import (
     solve_to_global_optimality,
 )
 from .network_common import frozen_series_columns
+from environments.penalties import NETWORK_INVENTORY_ATOL
 
 _ACTION_EPS = 1e-3
+
+
+def _supply_objective_tolerance(model_value: float, replay_value: float, scale: float) -> float:
+    """Allow tight absolute error plus relative error for cancellation-heavy scores."""
+
+    objective_scale = max(
+        1.0, abs(float(model_value)), abs(float(replay_value)), abs(float(scale))
+    )
+    # The independent scorer encodes orders through the simulator's float32 action space.
+    return 2e-5 + 2 * np.finfo(np.float32).eps * objective_scale
 
 
 def _supply_data(env: Any) -> tuple[OracleSnapshot, dict[str, Any]]:
@@ -29,6 +40,13 @@ def _supply_data(env: Any) -> tuple[OracleSnapshot, dict[str, Any]]:
     horizon = int(env.T) - current
     if horizon <= 0:
         raise UnsupportedMILPOracleError("Supply Chain has no remaining action periods.")
+    episode_horizon = int(env.T)
+    true_episode_horizon = int(getattr(env, "episode_horizon", episode_horizon))
+    surplus_charge = float(getattr(env, "surplus_charge", 0.0))
+    if not np.isfinite(surplus_charge) or surplus_charge < 0:
+        raise UnsupportedMILPOracleError(
+            "Supply Chain surplus charge must be finite and nonnegative."
+        )
     routes = [tuple(route) for route in env.reordering_routes]
     retail_routes = [tuple(route) for route in env.retailer_routes]
     # The native main-node inventory vector excludes raw distributors. Their
@@ -62,7 +80,12 @@ def _supply_data(env: Any) -> tuple[OracleSnapshot, dict[str, Any]]:
         demand[route] = np.maximum(remaining, 0.0).tolist()
 
     inventory = np.asarray(env.I, dtype=float)
-    initial_inventory = {node: float(inventory[current, node_index[node]]) for node in nodes}
+    initial_inventory = {
+        node: float(inventory[current, node_index[node]]) for node in nodes
+    }
+    for node, stock in initial_inventory.items():
+        if -NETWORK_INVENTORY_ATOL <= stock < 0.0:
+            initial_inventory[node] = 0.0
     initial_pipeline = {route: float(env.Tt[route][current]) for route in routes}
     historical_orders = {
         route: np.asarray(env.R[route], dtype=float)[: current + 1].copy() for route in routes
@@ -113,7 +136,9 @@ def _supply_data(env: Any) -> tuple[OracleSnapshot, dict[str, Any]]:
         "time_index": current,
         "start_period": start,
         "horizon": horizon,
-        "episode_horizon": int(env.T),
+        "episode_horizon": episode_horizon,
+        "true_episode_horizon": true_episode_horizon,
+        "terminal_charge_enabled": episode_horizon >= true_episode_horizon,
         "routes": routes,
         "retail_routes": retail_routes,
         "main_nodes": nodes,
@@ -134,6 +159,7 @@ def _supply_data(env: Any) -> tuple[OracleSnapshot, dict[str, Any]]:
         "material_holding_cost": material_holding,
         "unit_price": unit_price,
         "backlog_penalty": backlog_penalty,
+        "surplus_charge": surplus_charge,
         "operating_cost": operating_cost,
         "production_yield": production_yield,
     }
@@ -368,6 +394,27 @@ def _build_supply_model(data: dict[str, Any]) -> pyo.ConcreteModel:
                 objective_terms.append(
                     -data["backlog_penalty"][route] * m.Backlog[retail_id, period]
                 )
+    if data["terminal_charge_enabled"] and data["surplus_charge"] > 0.0:
+        terminal_arrivals = {
+            route: arrival(route, final + 1) if data["lead_times"][route] > 0 else 0.0
+            for route in routes
+        }
+        terminal_inventory = sum(
+            m.Inventory[node_id, final]
+            + sum(
+                terminal_arrivals[route]
+                for route in routes
+                if route[1] == node
+            )
+            for node_id, node in enumerate(nodes)
+        )
+        terminal_pipeline = sum(
+            m.Pipeline[route_index[route], final] - terminal_arrivals[route]
+            for route in routes
+        )
+        objective_terms.append(
+            -data["surplus_charge"] * (terminal_inventory + terminal_pipeline)
+        )
     m.obj = pyo.Objective(expr=sum(objective_terms), sense=pyo.maximize)
     return m
 
@@ -383,7 +430,8 @@ def _score_supply_plan(data: dict[str, Any], quantity_plan: np.ndarray) -> tuple
     inv = dict(data["initial_inventory"])
     pipeline = dict(data["initial_pipeline"])
     backlog = dict(data["initial_backlog"])
-    total_reward = total_sales_revenue = total_procurement = 0.0
+    total_reward = total_shipment_revenue = total_sales_revenue = 0.0
+    total_procurement = 0.0
     total_operating = total_inventory_holding = total_pipeline_holding = 0.0
     total_backlog_penalty = 0.0
     max_inventory_capacity_violation = 0.0
@@ -448,11 +496,17 @@ def _score_supply_plan(data: dict[str, Any], quantity_plan: np.ndarray) -> tuple
                 for route in data["retailer_routes_by_node"].get(node, [])
             ) - sum(value for route, value in orders.items() if route[0] == node)
 
+        for node, stock in inventory_now.items():
+            if -NETWORK_INVENTORY_ATOL <= stock < 0.0:
+                inventory_now[node] = 0.0
+
         for node in nodes:
             capacity = data["inventory_capacity"][node]
-            if decision_stock[node] < -1e-8 or inventory_now[node] < -1e-8:
+            if min(decision_stock[node], inventory_now[node]) < -NETWORK_INVENTORY_ATOL:
                 raise MILPOracleError(
-                    f"Supply Chain replay violates the zero inventory lower bound at node {node}."
+                    f"Supply Chain replay violates the zero inventory lower bound at node {node} "
+                    f"in period {period} (decision stock={decision_stock[node]:.12g}, "
+                    f"ending stock={inventory_now[node]:.12g})."
                 )
             if np.isfinite(capacity):
                 max_inventory_capacity_violation = max(
@@ -492,6 +546,7 @@ def _score_supply_plan(data: dict[str, Any], quantity_plan: np.ndarray) -> tuple
             - inventory_holding - pipeline_holding - backlog_penalty
         )
         total_backlog_penalty += backlog_penalty
+        total_shipment_revenue += shipment_revenue
         total_sales_revenue += sales_revenue
         total_procurement += procurement
         total_operating += operating
@@ -512,6 +567,10 @@ def _score_supply_plan(data: dict[str, Any], quantity_plan: np.ndarray) -> tuple
         node: inv[node]
         + sum(value for route, value in terminal_arrivals.items() if route[1] == node)
         for node in nodes
+    }
+    terminal_inventory = {
+        node: 0.0 if -NETWORK_INVENTORY_ATOL <= stock < 0.0 else stock
+        for node, stock in terminal_inventory.items()
     }
     terminal_pipeline = {
         route: pipeline[route] - terminal_arrivals[route] for route in routes
@@ -534,7 +593,28 @@ def _score_supply_plan(data: dict[str, Any], quantity_plan: np.ndarray) -> tuple
     if any(value < -1e-7 for value in terminal_pipeline.values()):
         raise MILPOracleError("Supply Chain replay has a negative terminal pipeline balance.")
 
+    terminal_surplus_charge = 0.0
+    if data["terminal_charge_enabled"]:
+        terminal_surplus_charge = data["surplus_charge"] * (
+            sum(terminal_inventory.values()) + sum(terminal_pipeline.values())
+        )
+        total_reward -= terminal_surplus_charge
+    objective_term_scale = sum(
+        abs(component)
+        for component in (
+            total_shipment_revenue,
+            total_sales_revenue,
+            total_procurement,
+            total_operating,
+            total_inventory_holding,
+            total_pipeline_holding,
+            total_backlog_penalty,
+            terminal_surplus_charge,
+        )
+    )
+
     return total_reward, {
+        "shipment_revenue": total_shipment_revenue,
         "sales_revenue": total_sales_revenue,
         "procurement_cost": total_procurement,
         "operating_cost": total_operating,
@@ -544,6 +624,8 @@ def _score_supply_plan(data: dict[str, Any], quantity_plan: np.ndarray) -> tuple
         "predicted_cost": 0.0,
         "terminal_inventory_total": sum(terminal_inventory.values()),
         "terminal_pipeline_total": sum(terminal_pipeline.values()),
+        "terminal_surplus_charge": terminal_surplus_charge,
+        "objective_term_scale": objective_term_scale,
         "terminal_inventory_capacity_violation": max(
             0.0,
             max(
@@ -590,10 +672,21 @@ class SupplyChainMILPAgent(MILPOracleAgent):
             ], dtype=float,
         )
         predicted_reward, score_metrics = _score_supply_plan(data, quantity_plan)
-        if not np.isclose(value, predicted_reward, rtol=1e-7, atol=1e-5):
+        objective_scale = max(
+            1.0,
+            abs(value),
+            abs(predicted_reward),
+            float(score_metrics["objective_term_scale"]),
+        )
+        objective_tolerance = _supply_objective_tolerance(
+            value, predicted_reward, objective_scale
+        )
+        objective_difference = abs(value - predicted_reward)
+        if objective_difference > objective_tolerance:
             raise MILPOracleError(
                 "Supply Chain MILP objective disagrees with independent native-rule scoring: "
-                f"{value} versus {predicted_reward}."
+                f"{value} versus {predicted_reward} (difference {objective_difference}, "
+                f"tolerance {objective_tolerance} at scale {objective_scale})."
             )
 
         normalized_plan = quantity_plan.copy()
@@ -621,6 +714,7 @@ class SupplyChainMILPAgent(MILPOracleAgent):
             safety_budget=0.0,
             metrics={
                 **score_metrics,
+                "objective_comparison_tolerance": objective_tolerance,
                 "periods_solved": data["horizon"],
                 "predicted_reward": predicted_reward,
                 "predicted_return": predicted_reward,

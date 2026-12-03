@@ -12,7 +12,12 @@ import gymnasium as gym
 from gymnasium.spaces.utils import flatten_space
 from environments.exogenous import EpisodeExogenousData, episode_rng
 from environments.forecasting import ForecastConfig, ForecastModel
-from environments.penalties import penalty_threshold_from_config, threshold_violation
+from environments.penalties import (
+    NETWORK_INVENTORY_ATOL,
+    penalty_threshold_from_config,
+    surplus_charge_from_config,
+    threshold_violation,
+)
 from utils import assign_env_config, flatten_and_track_mappings
 import torch as th
 import json
@@ -139,6 +144,9 @@ class InvMgmtEnv(gym.Env):
 
         raw_cfg = self.load_config(config_path)
         assign_env_config(self, raw_cfg)
+        self.surplus_charge = surplus_charge_from_config(
+            self._penalty_threshold_config
+        )
         self.penalty_threshold = (
             penalty_threshold_from_config(
                 self._penalty_threshold_config, explicit=threshold_override
@@ -371,13 +379,26 @@ class InvMgmtEnv(gym.Env):
             rng = np.random.RandomState(seed)
         else:
             rng = self.np_random
-        self.demand = {
-            rt: rng.normal(
-                loc=self.demand_parameters['mean'],
-                scale=self.demand_parameters['std'],
-                size=self.T
-            ) for rt in self.retailer_routes
-        }
+        configured_profile = self.demand_parameters.get('profile')
+        if configured_profile is None:
+            self.demand = {
+                rt: rng.normal(
+                    loc=self.demand_parameters['mean'],
+                    scale=self.demand_parameters['std'],
+                    size=self.T
+                ) for rt in self.retailer_routes
+            }
+        else:
+            profile = np.asarray(configured_profile, dtype=np.float64)
+            if (
+                profile.shape != (self.T,)
+                or not np.all(np.isfinite(profile))
+                or np.any(profile < 0)
+            ):
+                raise ValueError(
+                    "demand_parameters.profile must contain T finite nonnegative values"
+                )
+            self.demand = {rt: profile.copy() for rt in self.retailer_routes}
         demand_by_route = np.column_stack(
             [np.asarray(self.demand[route], dtype=np.float64) for route in self.retailer_routes]
         )
@@ -806,6 +827,7 @@ class InvMgmtEnv(gym.Env):
                 self.Rp[rt][t] = self.R[rt][arrived_order_period]
 
         self.update_dem()
+        self._step_unmet_demand = 0.0
         end_inventory = np.zeros(len(self.main_nodes), dtype=np.float64)
         retailer_nodes = set(range(
             self.num_markets, self.num_markets + self.num_retailers
@@ -838,11 +860,21 @@ class InvMgmtEnv(gym.Env):
             )
             end_inventory[idx] = available - same_period_outflow
 
+        numerical_shortage = (end_inventory < 0.0) & (
+            end_inventory >= -NETWORK_INVENTORY_ATOL
+        )
+        end_inventory[numerical_shortage] = 0.0
         self._operating_end_inventory[t] = end_inventory
         for route in self.retailer_routes:
             self.Bb[route][t+1] = max(
                 0.0,
                 self.Bb[route][t] + self.Dd[route][t] - self.Ss[route][t],
+            )
+            newly_fulfilled = max(
+                0.0, self.Ss[route][t] - self.Bb[route][t]
+            )
+            self._step_unmet_demand += max(
+                0.0, self.Dd[route][t] - newly_fulfilled
             )
 
         # Reward-time pipeline includes shipments dispatched this period and
@@ -886,6 +918,13 @@ class InvMgmtEnv(gym.Env):
 
         # 5) Compute reward
         reward, backlog_pen = self.calculate_reward()   # sets self.total_cost
+        self._step_surplus_charge = 0.0
+        if self.t >= self.T:
+            terminal_stock = float(self.I[t].sum()) + sum(
+                float(self.Tt[route][t]) for route in self.reordering_routes
+            )
+            self._step_surplus_charge = self.surplus_charge * terminal_stock
+            reward -= self._step_surplus_charge
 
         # 6) rebuild state dict
         self.state["t"] = t
@@ -935,7 +974,10 @@ class InvMgmtEnv(gym.Env):
         done_tensor  = th.tensor(self.terminated, dtype=th.bool,   device=self._device)
         trunc_tensor = th.tensor(self.truncated,  dtype=th.bool,   device=self._device)
 
-        return obs_tensor, reward_tensor, done_tensor, trunc_tensor, {}
+        return obs_tensor, reward_tensor, done_tensor, trunc_tensor, {
+            "unmet_demand": float(self._step_unmet_demand),
+            "surplus_charge": float(self._step_surplus_charge),
+        }
     
     def render(self, mode='human'):
         """

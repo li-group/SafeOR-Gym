@@ -16,6 +16,7 @@ class BatchedEnv(BatchedNativeEnv):
 
     def _compile(self, native: Any) -> None:
         self.T = int(native.T)
+        self._surplus_charge_rate = float(native.surplus_charge)
         self.env_id = str(native.env_id)
         self.G = int(native.num_gen)
         self.N = int(native.num_bus)
@@ -379,6 +380,8 @@ class BatchedEnv(BatchedNativeEnv):
         injection = repaired_p @ self._gen_by_bus.T
         net_flow = repaired_flow @ self._flow_to_bus.T
         underflow = (demand - injection - net_flow).clamp_min(0.0)
+        overflow = (injection + net_flow - demand).clamp_min(0.0)
+        surplus_charge = self._surplus_charge_rate * overflow.sum(dim=1)
         reserve = torch.minimum(
             self._p_max * repaired_u - repaired_p,
             self._ru * current_u + self._su * repaired_v + current_p - repaired_p,
@@ -399,6 +402,7 @@ class BatchedEnv(BatchedNativeEnv):
         reward -= (self._shutdown_cost * repaired_w).sum(dim=1)
         reward -= self._load_shed_cost * self.threshold(underflow).sum(dim=1)
         reward -= self._reserve_cost * self.threshold(reserve_shortfall)
+        reward -= surplus_charge
 
         old_u = current_u
         old_p = current_p
@@ -421,6 +425,10 @@ class BatchedEnv(BatchedNativeEnv):
         self.u_history = next_u_history
         self.startup_history = next_v_history
         self.shutdown_history = next_w_history
+        self._record_operating_metrics(
+            unmet_demand=underflow.sum(dim=1),
+            surplus_charge=surplus_charge,
+        )
         return reward, cost
 
     def observe(self) -> torch.Tensor:

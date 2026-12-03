@@ -555,6 +555,9 @@ def _assert_compatible(
     if family in ("rtn", "stn"):
         reference = _with_disposal_defaults(reference)
         candidate = _with_disposal_defaults(candidate)
+    else:
+        reference = {"surplus_charge": 0.0, **reference}
+        candidate = {"surplus_charge": 0.0, **candidate}
     difference = _structure_difference(reference, candidate)
     if difference is not None:
         field = ".".join(difference) or "<root>"

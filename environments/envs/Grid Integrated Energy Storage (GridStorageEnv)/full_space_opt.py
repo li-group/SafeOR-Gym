@@ -116,6 +116,10 @@ def create_energy_storage_model(env):
 
     model.p_d = pyo.Var(model.N, model.T, bounds=discharge_bounds)
 
+    # Positive generation left after served demand, storage dispatch, and
+    # network transfers is the physical surplus charged by the environment.
+    model.surplus = pyo.Var(model.N, model.T, domain=pyo.NonNegativeReals)
+
     # State-of-charge (SOC)
     model.E = pyo.Var(model.N, model.T, domain=pyo.Reals)
 
@@ -225,6 +229,20 @@ def create_energy_storage_model(env):
 
     model.Power_Balance_Cons = pyo.Constraint(model.N, model.T, rule=Power_Balance_Cons)
 
+    def surplus_lower_bound(m, n, t):
+        generation = sum(m.power[g, t] for g in m.G_at_bus[n])
+        net_flow = sum(m.p_l[l, t] for l in m.L_to[n]) - sum(
+            m.p_l[l, t] for l in m.L_from[n]
+        )
+        return m.surplus[n, t] >= (
+            generation + m.p_d[n, t] + m.p_ls[n, t] - m.demand[n, t]
+            - m.p_c[n, t] - net_flow
+        )
+
+    model.SurplusLowerBound = pyo.Constraint(
+        model.N, model.T, rule=surplus_lower_bound
+    )
+
     # =========================================================================
     # Objective: Minimize total operating cost
     # =========================================================================
@@ -242,7 +260,10 @@ def create_energy_storage_model(env):
             for t in m.T
             for n in m.N
         )
-        return gen_cost + penalty_cost
+        surplus_cost = float(getattr(env, "surplus_charge", 0.0)) * sum(
+            m.surplus[n, t] for t in m.T for n in m.N
+        )
+        return gen_cost + penalty_cost + surplus_cost
 
     model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)
 

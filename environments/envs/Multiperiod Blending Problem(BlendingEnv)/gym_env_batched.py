@@ -27,6 +27,7 @@ class BatchedEnv(BatchedNativeEnv):
         self.MAXFLOW = float(native.MAXFLOW)
         self.alpha = float(native.alpha)
         self.beta = float(native.beta)
+        self.surplus_charge = float(native.surplus_charge)
         self.M = float(native.M)
         self.Q = float(native.Q)
         self.B = float(native.B)
@@ -393,6 +394,8 @@ class BatchedEnv(BatchedNativeEnv):
             (delta * self._sale_price).sum(dim=-1)
             - (tau * self._buy_price).sum(dim=-1)
         )
+        demand_availability = external.index_select(1, self._demand_channel_indices)
+        unmet_demand = (demand_availability - delta).clamp_min(0.0).sum(dim=-1)
         all_flow = source_flow.sum(dim=(1, 2)) + blend_flow.sum(dim=(1, 2)) + demand_flow.sum(dim=(1, 2))
         positive_flow_count = (
             (source_flow > 0.0).to(torch.float32).sum(dim=(1, 2))
@@ -404,7 +407,23 @@ class BatchedEnv(BatchedNativeEnv):
         self.blender_inventory = next_blender_inventory
         self.demand_inventory = next_demand_inventory
         self.blender_properties = next_properties
-        return flow_reward + sold_bought_reward, (
+        terminal = self.time == self.horizon - 1
+        ending_owned_material = (
+            self.source_inventory.clamp_min(0.0).sum(dim=-1)
+            + self.blender_inventory.clamp_min(0.0).sum(dim=-1)
+            + self.demand_inventory.clamp_min(0.0).sum(dim=-1)
+        )
+        surplus_charge = (
+            terminal.to(torch.float64)
+            * float(self.surplus_charge)
+            * ending_owned_material.to(torch.float64)
+        )
+        reward = flow_reward + sold_bought_reward - surplus_charge.to(torch.float32)
+        self._record_operating_metrics(
+            unmet_demand=unmet_demand,
+            surplus_charge=surplus_charge,
+        )
+        return reward, (
             source_cost + inout_cost + blender_cost + demand_cost + property_cost
         )
 

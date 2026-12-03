@@ -123,6 +123,7 @@ class GridStorageMILPAgent(MILPOracleAgent):
             "penalties": {key: float(value) for key, value in env.phi.items()},
             "slack_cost": float(env.Kslack),
             "shed_cost": float(env.Kls),
+            "surplus_charge": float(getattr(env, "surplus_charge", 0.0)),
             "uses_forecasts": False,
         }
         if any(data["energy_max"][bus] <= 0 for bus in buses):
@@ -322,7 +323,15 @@ class GridStorageMILPAgent(MILPOracleAgent):
             + float(penalties["theta_obs"]) * sum(model.angle_over[k, l] + model.angle_under[k, l] for k in range(horizon) for l in range(len(lines)))
             + float(penalties["flow_ratio"]) * sum(model.flow_over[k, l] + model.flow_under[k, l] for k in range(horizon) for l in range(len(lines)))
         )
-        model.obj = pyo.Objective(expr=reward_cost + safety_cost, sense=pyo.minimize)
+        surplus_charge = float(data["surplus_charge"]) * sum(
+            model.balance_abs[k, n]
+            for k in range(horizon)
+            for n in range(len(buses))
+        )
+        model.obj = pyo.Objective(
+            expr=reward_cost + surplus_charge + safety_cost,
+            sense=pyo.minimize,
+        )
         return model
 
     @staticmethod
@@ -370,6 +379,7 @@ class GridStorageMILPAgent(MILPOracleAgent):
                 slack[b] = max(0.0, residual)
                 delta = slack[b] - residual
                 safety_cost += float(data["penalties"]["balance"]) * abs(delta)
+                operating_cost += float(data["surplus_charge"]) * abs(delta)
                 safety_cost += float(data["penalties"]["soc"]) * max(
                     -energy[b] / float(data["energy_max"][b]), 0.0
                 )
@@ -457,6 +467,11 @@ class GridStorageMILPAgent(MILPOracleAgent):
         )
         value = objective_value(model)
         predicted_return, operating_reward, predicted_cost = self._score_plan(data, model)
+        predicted_surplus_charge = float(data["surplus_charge"]) * sum(
+            float(pyo.value(model.balance_abs[k, n]))
+            for k in model.K
+            for n in model.N
+        )
         if not np.isclose(value, -predicted_return, rtol=1e-7, atol=2e-4):
             raise MILPOracleError(
                 "Grid-storage objective/reward mismatch: "
@@ -482,6 +497,7 @@ class GridStorageMILPAgent(MILPOracleAgent):
             metrics={
                 "periods_solved": int(data["horizon"]),
                 "predicted_reward": operating_reward,
+                "predicted_surplus_charge": predicted_surplus_charge,
                 "predicted_operating_reward": operating_reward,
                 "predicted_cost": predicted_cost,
                 "predicted_return": predicted_return,

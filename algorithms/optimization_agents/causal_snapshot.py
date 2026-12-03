@@ -32,6 +32,7 @@ _GTEP_FIELDS = (
     "gencap",
     "tlcap",
     "installcost",
+    "surplus_charge",
 )
 
 _GRID_FIELDS = (
@@ -64,6 +65,7 @@ _GRID_FIELDS = (
     "smax",
     "amin",
     "amax",
+    "surplus_charge",
 )
 
 _UC_FIELDS = (
@@ -97,6 +99,7 @@ _UC_FIELDS = (
     "C_RP",
     "R",
     "scale_action",
+    "surplus_charge",
 )
 
 _BLENDING_FIELDS = (

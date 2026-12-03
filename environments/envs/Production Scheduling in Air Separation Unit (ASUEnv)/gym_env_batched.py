@@ -38,6 +38,7 @@ class BatchedEnv(BatchedNativeEnv):
         )
         self._fixed_cost = float(native.fixed_cost)
         self._unit_prod_cost = float(native.unit_prod_cost)
+        self.surplus_charge = float(native.surplus_charge)
         self._inventory_penalty = float(native.Penalty_inventory)
         self._demand_penalty = float(native.Penalty_demand)
         self._initial_inventory = self.tensor(native.IV, dtype=torch.float32)
@@ -73,6 +74,9 @@ class BatchedEnv(BatchedNativeEnv):
             ship_now[:, None], available_inventory - shipped, available_inventory
         )
         demand_shortfall = self.threshold(demand - shipped).sum(dim=-1)
+        unmet_demand = torch.where(
+            ship_now, (demand - shipped).clamp_min(0.0).sum(dim=-1), 0.0
+        )
         demand_cost = (
             ship_now.to(torch.float32) * self._demand_penalty * demand_shortfall
         )
@@ -87,7 +91,17 @@ class BatchedEnv(BatchedNativeEnv):
         # The legacy sanitizer clamps the physical inventory after computing
         # its penalty; the reported operating reward remains unpenalized.
         self.IV = torch.minimum(next_inventory_unclipped, self._inventory_limit)
-        reward = -production_cost
+        terminal = self.time == self.horizon - 1
+        surplus_charge = (
+            terminal.to(torch.float64)
+            * float(self.surplus_charge)
+            * self.IV.clamp_min(0.0).to(torch.float64).sum(dim=-1)
+        )
+        reward = -production_cost - surplus_charge.to(torch.float32)
+        self._record_operating_metrics(
+            unmet_demand=unmet_demand,
+            surplus_charge=surplus_charge,
+        )
         return reward, inventory_cost + demand_cost
 
     def observe(self) -> torch.Tensor:

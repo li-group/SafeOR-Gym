@@ -170,6 +170,11 @@ class ASUMILPAgent(MILPOracleAgent):
             "time_index": time_index,
             "horizon": horizon,
             "uses_forecasts": False,
+            "surplus_charge": (
+                float(getattr(env, "surplus_charge", 0.0))
+                if bool(getattr(env, "_terminal_surplus_charge_enabled", True))
+                else 0.0
+            ),
             "products": products,
             "prices": prices.tolist(),
             "demand": demand.tolist(),
@@ -237,7 +242,9 @@ class ASUMILPAgent(MILPOracleAgent):
                     )
                 )
                 for k in range(horizon)
-            ),
+            )
+            - float(data.get("surplus_charge", 0.0))
+            * sum(model.inventory[p, horizon] for p in range(product_count)),
             sense=pyo.maximize,
         )
         return model
@@ -273,6 +280,10 @@ class ASUMILPAgent(MILPOracleAgent):
                 inventory > np.asarray(data["inventory_capacity"]) + 1e-5
             ):
                 raise MILPOracleError("ASU solution failed independent inventory/safety scoring.")
+        surplus_amount = (
+            float(data.get("surplus_charge", 0.0)) * float(inventory.sum())
+        )
+        operating_cost += surplus_amount
         reward = -operating_cost
         if not np.isclose(value, reward, rtol=1e-7, atol=1e-5):
             raise MILPOracleError(
@@ -297,6 +308,7 @@ class ASUMILPAgent(MILPOracleAgent):
                 "periods_solved": snapshot.horizon,
                 "predicted_reward": reward,
                 "predicted_operating_cost": operating_cost,
+                "predicted_surplus_charge": surplus_amount,
                 "predicted_cost": 0.0,
                 "predicted_safety_cost": 0.0,
                 "uses_forecasts": False,

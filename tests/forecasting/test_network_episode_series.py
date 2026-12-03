@@ -253,7 +253,7 @@ def test_supply_chain_truth_is_sampled_at_reset_and_window_zero_pads_at_episode_
     np.testing.assert_array_equal(env.demand[route], realized)
     assert env.t == env.T
     assert env.state["demand_window"][route] == [0.0, 0.0, 0.0]
-    assert final_info == {}
+    assert final_info == {"unmet_demand": 0.0, "surplus_charge": 0.0}
     _assert_global_numpy_state_equal(global_state, _global_numpy_state())
 
 

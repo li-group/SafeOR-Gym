@@ -169,6 +169,7 @@ class GASUMILPAgent(MILPOracleAgent):
             "demand": demand.tolist(),
             "prices": prices.tolist(),
             "compressors": health,
+            "surplus_charge": float(getattr(env, "surplus_charge", 0.0)),
             "max_purchase_quantity": max_purchase,
             "external_purchase_price": external_price,
             "penalty_threshold": validate_penalty_threshold(
@@ -222,6 +223,7 @@ class GASUMILPAgent(MILPOracleAgent):
         model.choose_arc = pyo.Var(model.ARC, domain=pyo.Binary)
         model.rate = pyo.Var(model.C, model.K, domain=pyo.UnitInterval)
         model.external_purchase = pyo.Var(model.K, domain=pyo.UnitInterval)
+        model.surplus = pyo.Var(model.K, domain=pyo.NonNegativeReals)
         model.Flow = pyo.ConstraintList()
 
         for i, comp in enumerate(compressors):
@@ -281,6 +283,7 @@ class GASUMILPAgent(MILPOracleAgent):
                     model.Flow.add(sum(incoming) == sum(outgoing))
 
         model.DemandSafety = pyo.ConstraintList()
+        model.SurplusDefinition = pyo.ConstraintList()
         for k in range(horizon):
             supply = sum(
                 float(comp["capacity"]) * model.rate[i, k]
@@ -288,6 +291,9 @@ class GASUMILPAgent(MILPOracleAgent):
             ) + float(data["max_purchase_quantity"]) * model.external_purchase[k]
             model.DemandSafety.add(supply - float(data["demand"][k]) <= float(data["penalty_threshold"]))
             model.DemandSafety.add(float(data["demand"][k]) - supply <= float(data["penalty_threshold"]))
+            model.SurplusDefinition.add(
+                model.surplus[k] >= supply - float(data["demand"][k])
+            )
 
         model.obj = pyo.Objective(
             expr=-sum(
@@ -305,10 +311,26 @@ class GASUMILPAgent(MILPOracleAgent):
                 * float(data["max_purchase_quantity"])
                 * model.external_purchase[k]
                 for k in range(horizon)
-            ),
+            )
+            - float(data.get("surplus_charge", 0.0))
+            * sum(model.surplus[k] for k in range(horizon)),
             sense=pyo.maximize,
         )
         return model, arc_data
+
+    @staticmethod
+    def _surplus_charge_amount(data: dict[str, Any], plan: np.ndarray) -> float:
+        charge = float(data.get("surplus_charge", 0.0))
+        amount = 0.0
+        count = len(data["compressors"])
+        for k, action in enumerate(plan):
+            supply = sum(
+                float(action[count + i]) * float(comp["capacity"])
+                for i, comp in enumerate(data["compressors"])
+            )
+            supply += float(action[-1]) * float(data["max_purchase_quantity"])
+            amount += charge * max(supply - float(data["demand"][k]), 0.0)
+        return amount
 
     @staticmethod
     def _independently_score(data: dict[str, Any], plan: np.ndarray) -> tuple[float, float]:
@@ -370,6 +392,8 @@ class GASUMILPAgent(MILPOracleAgent):
             gated_gap = threshold_violation(gap, threshold)
             safety_cost += penalties["demand"] * gated_gap
             states = next_states
+        surplus_amount = GASUMILPAgent._surplus_charge_amount(data, plan)
+        operating_cost += surplus_amount
         return -operating_cost, safety_cost
 
     def solve(self) -> MILPOracleResult:
@@ -399,6 +423,7 @@ class GASUMILPAgent(MILPOracleAgent):
             plan[k, -1] = float(pyo.value(model.external_purchase[k]))
 
         reward, safety_cost = self._independently_score(data, plan)
+        surplus_amount = self._surplus_charge_amount(data, plan)
         if safety_cost > 1e-5:
             raise MILPOracleError(f"GASU plan violates the zero-safety-cost budget: {safety_cost}.")
         if not np.isclose(value, reward, rtol=1e-7, atol=1e-5):
@@ -424,6 +449,7 @@ class GASUMILPAgent(MILPOracleAgent):
                 "periods_solved": horizon,
                 "predicted_reward": reward,
                 "predicted_operating_cost": -reward,
+                "predicted_surplus_charge": surplus_amount,
                 "predicted_cost": safety_cost,
                 "predicted_safety_cost": safety_cost,
                 "uses_forecasts": False,

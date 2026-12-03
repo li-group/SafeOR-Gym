@@ -127,6 +127,7 @@ class GTEPMILPAgent(MILPOracleAgent):
             },
             "shortage_quadratic_penalty": penalty_quadratic,
             "shortage_fixed_penalty": penalty_fixed,
+            "surplus_charge": float(getattr(env, "surplus_charge", 0.0)),
             "flow_zero_tolerance": float(getattr(env, "eps", 1e-3)),
             "uses_forecasts": False,
         }
@@ -161,10 +162,12 @@ class GTEPMILPAgent(MILPOracleAgent):
         model.line_built = pyo.Var(model.K, model.L, domain=pyo.Binary)
         model.shortage = pyo.Var(model.K, model.R, domain=pyo.NonNegativeReals)
         model.shortage_on = pyo.Var(model.K, model.R, domain=pyo.Binary)
+        model.surplus = pyo.Var(model.K, model.R, domain=pyo.NonNegativeReals)
 
         model.build_constraints = pyo.ConstraintList()
         model.flow_constraints = pyo.ConstraintList()
         model.shortage_constraints = pyo.ConstraintList()
+        model.surplus_constraints = pyo.ConstraintList()
         eps = max(float(data["flow_zero_tolerance"]), 0.0)
         for k in range(horizon):
             for generator in generators:
@@ -233,6 +236,9 @@ class GTEPMILPAgent(MILPOracleAgent):
                     supply = sum(supply_terms)
                     model.shortage_constraints.add(model.shortage[k, ri] >= float(demand) - supply)
                     model.shortage_constraints.add(model.shortage[k, ri] <= big_m * model.shortage_on[k, ri])
+                    model.surplus_constraints.add(
+                        model.surplus[k, ri] >= supply - float(demand)
+                    )
 
         gen_cost = sum(
             float(data["generator_install_cost"][generator])
@@ -255,17 +261,27 @@ class GTEPMILPAgent(MILPOracleAgent):
             for k in range(horizon)
             for ri in range(len(regions))
         )
-        model.obj = pyo.Objective(expr=gen_cost + sum(line_cost_terms) + shortage_cost, sense=pyo.minimize)
+        surplus_cost = float(data["surplus_charge"]) * sum(
+            model.surplus[k, ri]
+            for k in range(horizon)
+            for ri in range(len(regions))
+        )
+        model.obj = pyo.Objective(
+            expr=gen_cost + sum(line_cost_terms) + shortage_cost + surplus_cost,
+            sense=pyo.minimize,
+        )
         return model
 
     @staticmethod
-    def _score_plan(data: dict[str, Any], model: pyo.ConcreteModel) -> tuple[float, float, float, float]:
+    def _score_plan(data: dict[str, Any], model: pyo.ConcreteModel) -> tuple[float, float, float, float, float, float]:
         g_index = {generator: i for i, generator in enumerate(data["generators"])}
         r_index = {region: i for i, region in enumerate(data["regions"])}
         l_index = {line: i for i, line in enumerate(data["lines"])}
         install_generators = 0.0
         install_lines = 0.0
         shortage_cost = 0.0
+        surplus_cost = 0.0
+        unused_available_capacity = 0.0
         for k in range(int(data["horizon"])):
             for generator in data["generators"]:
                 for region in data["regions"]:
@@ -296,11 +312,21 @@ class GTEPMILPAgent(MILPOracleAgent):
                     elif source == region:
                         available -= flow
                 shortage = max(demand - available, 0.0)
+                surplus = max(available - demand, 0.0)
+                unused_available_capacity += surplus
                 shortage_cost += float(data["shortage_quadratic_penalty"]) * shortage**2
                 shortage_cost += float(data["shortage_fixed_penalty"]) * float(
                     pyo.value(model.shortage_on[k, ri])
                 )
-        return -(install_generators + install_lines + shortage_cost), install_generators, install_lines, shortage_cost
+                surplus_cost += float(data["surplus_charge"]) * surplus
+        return (
+            -(install_generators + install_lines + shortage_cost + surplus_cost),
+            install_generators,
+            install_lines,
+            shortage_cost,
+            surplus_cost,
+            unused_available_capacity,
+        )
 
     def _action_plan(self, data: dict[str, Any], model: pyo.ConcreteModel) -> np.ndarray:
         env = self.env
@@ -338,12 +364,19 @@ class GTEPMILPAgent(MILPOracleAgent):
         model = self._build_model(data)
         results = solve_to_global_optimality(model, self.solver, tee=self.tee, problem_class="GTEP MIQP")
         objective = objective_value(model)
-        predicted_return, generator_cost, line_cost, shortage_cost = self._score_plan(data, model)
+        (
+            predicted_return,
+            generator_cost,
+            line_cost,
+            shortage_cost,
+            surplus_cost,
+            unused_available_capacity,
+        ) = self._score_plan(data, model)
         if not np.isclose(objective, -predicted_return, rtol=1e-7, atol=1e-5):
             raise MILPOracleError(
                 f"GTEP objective/return mismatch: model={objective}, independent score={predicted_return}."
             )
-        predicted_reward = -(generator_cost + line_cost)
+        predicted_reward = -(generator_cost + line_cost + surplus_cost)
         plan = self._action_plan(data, model)
         action = self._validate_action(plan[0])
         result = MILPOracleResult(
@@ -366,6 +399,8 @@ class GTEPMILPAgent(MILPOracleAgent):
                 "periods_solved": int(data["horizon"]),
                 "predicted_reward": predicted_reward,
                 "predicted_operating_reward": -(generator_cost + line_cost),
+                "predicted_surplus_charge": surplus_cost,
+                "predicted_unused_available_capacity": unused_available_capacity,
                 "predicted_cost": shortage_cost,
                 "predicted_return": predicted_return,
                 "predicted_penalized_return": predicted_return,

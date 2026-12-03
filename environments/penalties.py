@@ -1,4 +1,4 @@
-"""Shared helpers for configurable safety-penalty deadbands."""
+"""Shared validation for configured operating charges and safety deadbands."""
 
 from __future__ import annotations
 
@@ -8,8 +8,11 @@ from typing import Any
 import numpy as np
 
 
-# Numerical feasibility tolerance in native RTN/STN inventory units.
+# Numerical feasibility tolerance in native network inventory units.
 NETWORK_INVENTORY_ATOL = 1e-5
+
+# Float32 power and stored-energy residuals, before applying monetary or safety weights.
+ENERGY_ROUNDOFF_ATOL = 1e-5
 
 
 _UNSET = object()
@@ -27,6 +30,14 @@ def validate_penalty_threshold(value: Any) -> float:
     if not np.isfinite(threshold) or threshold < 0:
         raise ValueError("penalty_threshold must be a finite nonnegative number")
     return threshold
+
+
+def surplus_charge_from_config(config: Mapping[str, Any]) -> float:
+    """Return the optional per-unit operating charge from a native config."""
+    try:
+        return validate_penalty_threshold(config.get("surplus_charge", 0.0))
+    except ValueError as exc:
+        raise ValueError("surplus_charge must be a finite nonnegative number") from exc
 
 
 def penalty_threshold_from_config(
@@ -79,6 +90,7 @@ def threshold_violation(magnitude: Any, threshold: Any) -> float | np.ndarray:
 
 __all__ = [
     "penalty_threshold_from_config",
+    "surplus_charge_from_config",
     "threshold_violation",
     "validate_penalty_threshold",
 ]

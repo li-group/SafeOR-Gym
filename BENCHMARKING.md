@@ -423,6 +423,138 @@ for rate in 0 0.10 0.25; do
 done
 ```
 
+### Matched planning and surplus-cost comparisons
+
+`Benchmarks.run_planning_comparison` uses held-out 12-period configurations
+with four-period forecast windows. `staged_peaks` and `late_shift` exercise
+preproduction, storage or replenishment, commitment and ramp limits, or
+capacity placement, depending on the environment. Each world is replayed at
+zero and at a positive charge using the same starting state, demand, prices,
+forecast seed, and Qwen decoding seed. Rates are experimental and specific
+to the native units of each environment. They are not industry estimates.
+
+Stage 1 establishes a reproducible evaluation pipeline and matched baselines
+for the selected scenarios. The published Qwen panel uses episode index 0
+per scenario and forecast mode. Its comparisons quantify behavior on that
+panel. Estimating robustness across world seeds requires additional
+replication. The tool-enabled planning harness belongs to Stage 2.
+
+See the [Stage 1 benchmark manifest](Benchmarks/STAGE1_MANIFEST.md) for the
+audited job IDs, policy coverage, seeds, and matched evidence.
+
+#### Classifying planning difficulty
+
+Record episode length, visible forecast length, and the length of operational
+commitments separately. A 48-period episode with four periods of lookahead
+tests repeated decisions under the same information budget as the current
+panel. It only tests deeper planning if actions made now also materially
+affect outcomes later. Record the longest relevant production or route lead
+time, storage carryover, or minimum commitment interval for each case.
+This distinction follows the finite prediction horizon used in receding
+horizon control. [Mayne et al., 2000](https://www.sciencedirect.com/science/article/pii/S0005109899002149)
+
+Record topology and coupling as well. The generic size ladder expands
+RTN/STN task and equipment counts, Supply Chain node counts, and parts of the
+power systems. Generated Blending still has one source, one blender and one
+demand pool. ASU and GASU retain three products and three compressors,
+respectively. The long planning panel keeps the medium topology in every family.
+
+| Family | Medium mechanism | Additional hard stress |
+| --- | --- | --- |
+| RTN and STN | Closely spaced orders and competing batch starts | Lower upstream throughput and a multi-step production requirement before the surge |
+| Supply Chain | Intermittent retail demand with an earlier first peak | Four- to five-period route lead times and adjacent retail peaks |
+| ASU | Liquid stock buffers expensive demand peaks | The low-price production window closes before peak demand enters the forecast |
+| GASU | Fleet maintenance while meeting intermittent demand | Longer overhauls can overlap consecutive demand peaks |
+| Blending | Feed arrives before product demand at one blender | Move a feed window earlier so buying and storing feed precedes visible sales |
+| Grid Storage | Batteries supply part of simultaneous load peaks | Saturated periods block recharge before adjacent peaks |
+| Unit Commitment | Commitment and ramping before isolated peaks | Slower startup and ramping ahead of consecutive high-load periods |
+| GTEP | Regional load peaks and capacity placement | Tighter transfer limits and sustained regional peaks |
+
+The Stage 1 runner supports 24 and 48 periods for all nine environments via
+`--horizon`. It defaults to `--case easy medium hard`. Easy uses smooth
+loads, readily available material, or modest orders depending on the family.
+These labels describe the scenario design. Compare safety, service,
+operating cost, and a reference solution before judging how difficult each
+case is for a particular policy. The cases repeat 12-period motifs with
+varying demand magnitudes and continuous simulator state across blocks.
+Use `--case staged_peaks late_shift` to reproduce the historic templates.
+RTN and STN add a second product order at later peaks. Supply Chain keeps
+its medium topology with one retailer and varies the size of replenishment
+peaks. Unit Commitment repeats the price and load cycles with varying load.
+The 168-period panel and changes to network structure
+are follow-up work.
+
+Use the top-level `surplus_charge` field to set the per-unit rate in ASU,
+GASU, Blending, Supply Chain, Grid Storage, Unit Commitment, and GTEP.
+Omitting the field means zero. RTN and STN use their per-product
+`disposal_cost` fields. Terminal charges apply to ASU liquid stock, Blending
+owned tank stock, and Supply Chain on-hand and inbound stock, alongside the
+existing running costs. GASU charges delivered gas above demand. Grid and
+Unit Commitment charge positive electrical imbalance after network flows
+and any storage operations. GTEP charges spare available capacity after
+transfers and demand each period. These are operating expenses, separate from
+the existing constraint costs.
+
+The scenarios reflect published planning mechanisms such as [shifting ASU
+production through liquid storage](https://www.sciencedirect.com/science/article/pii/S0098135418313371),
+[anticipating replenishment lead times](https://pubsonline.informs.org/doi/10.1287/mnsc.6.4.475),
+and [coordinating generation and transmission investment under excess
+capacity](https://ietresearch.onlinelibrary.wiley.com/doi/10.1049/enc2.70022).
+The simulator charges are benchmark choices.
+
+The LP baseline relaxes discrete variables and may linearize quadratic terms.
+It uses the existing RTN/STN first-action repair. If a GASU relaxation splits
+a compressor across incompatible paths or fails the discrete safety check, it
+logs that step and uses the integer rolling solve. The rolling solver (MILP, MIQP or QP depending
+on the family) and Qwen use the public forecast. The offline oracle solves
+once with actual demand and prices; the report checks its predicted reward
+and safety cost against its replay. Qwen sees the public charge rule and
+physical action ranges and has no solver or forecasting tool calls in this run.
+
+The paired summary records raw operating reward, safety cost, unmet demand
+in the native physical units, realized charge, and wall-clock runtime. It
+reports failures and solver fallbacks. Supply Chain counts new orders not
+filled at arrival, so previously missed demand is not counted repeatedly.
+Do not aggregate unmet quantities across families with different units.
+
+Run solvers locally:
+
+```bash
+python -m Benchmarks.run_planning_comparison --policies rolling_lp rolling_milp oracle \
+  --episode 0 1 2 --output output/test_results/planning-local
+```
+
+Run the 12-period comparison on Gilbreth, reusing the pinned Qwen vLLM startup:
+
+```bash
+export SAFEOR_PYTHON="$RCAC_SCRATCH/venvs/safeor/bin/python"
+sbatch --partition=a100-40gb --time=04:00:00 Benchmarks/slurm/gilbreth_checks.sbatch planning --episode 0
+```
+
+For the long panels, submit one job per horizon:
+
+```bash
+for horizon in 24 48; do
+  sbatch --parsable --partition=a100-40gb --time=04:00:00 \
+    Benchmarks/slurm/gilbreth_checks.sbatch planning --horizon "$horizon" --episode 0
+done
+```
+
+Planning jobs default to rolling LP, rolling MILP, and Qwen. Both forecast
+variants run at every horizon. The 24- and 48-period panels enable operating
+charges by default. The 12-period comparison defaults to both charge settings.
+Use `--charges both` to measure the effect of charges on matched scenarios or
+`--charges off` for a no-charge diagnostic. The summary reports outcomes by
+charge setting and computes paired differences when both settings are run. Set
+`SAFEOR_PLANNING_POLICIES='rolling_lp rolling_milp oracle qwen'` to include
+the full-horizon oracle diagnostic.
+
+Add `--families` to split larger panels across jobs. The job writes
+`comparison/manifest.json`, `comparison/summary.json`, `comparison/episodes.jsonl`, and `status.txt`
+under `output/test_results/gilbreth-$JOB_ID-planning`. A Qwen startup failure
+leaves the solver comparisons running and has a nonzero job status. See
+`job.log` and `vllm.log` for startup or solver errors.
+
 RTN and STN snap inventory excursions within `1e-5` units to the physical
 bound. The numerical tolerance applies to inventory feasibility. Configured
 shortage and safety penalty thresholds still govern their own charges.

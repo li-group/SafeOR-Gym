@@ -11,8 +11,8 @@
 set -euo pipefail
 mode=${1:-}
 case "$mode" in
-    startup|qwen|qwen-heldout|qwen-debug|cuda|omnisafe|all|stage2|stage2-train) ;;
-    *) echo "Usage: sbatch ... $0 {startup|qwen|qwen-heldout|qwen-debug|cuda|omnisafe|all|stage2|stage2-train}" >&2; exit 64 ;;
+    startup|qwen|qwen-heldout|qwen-debug|cuda|omnisafe|all|stage2|stage2-train|planning) ;;
+    *) echo "Usage: sbatch ... $0 {startup|qwen|qwen-heldout|qwen-debug|cuda|omnisafe|all|stage2|stage2-train|planning}" >&2; exit 64 ;;
 esac
 cd "${SLURM_SUBMIT_DIR:?Submit from the SafeOR-Gym repository root}"
 [[ -f Benchmarks/check_pre_harness.py ]] || { echo "Submit from repository root" >&2; exit 64; }
@@ -57,7 +57,7 @@ start_qwen() {
     export S2CIP_INFERENCE_VENV="${S2CIP_INFERENCE_VENV:-$RCAC_SCRATCH/S2CIP-venvs/inference}"
     export VLLM_USE_FLASHINFER_SAMPLER=0 HF_HUB_OFFLINE=1
     local port=8000
-    if [[ "$mode" == stage2 ]]; then
+    if [[ "$mode" == stage2 || "$mode" == planning ]]; then
         SAFEOR_QWEN_PORT="$("$SAFEOR_PYTHON" -c 'import socket; sock = socket.socket(); sock.bind(("127.0.0.1", 0)); print(sock.getsockname()[1]); sock.close()')" || {
             echo "Could not choose a free localhost port for the Stage 2 Qwen server" >&2
             return 1
@@ -171,6 +171,33 @@ case "$mode" in
             --forecast-variant "$forecast_variant" \
             --policies "${policies[@]}" || stage2_rc=$?
         exit "$stage2_rc"
+        ;;
+    planning)
+        : "${SAFEOR_PYTHON:?Set SAFEOR_PYTHON to the SafeOR environment interpreter}"
+        shift
+        export QWEN_MAX_MODEL_LEN="${QWEN_MAX_MODEL_LEN:-8192}"
+        solver="${SAFEOR_PLANNING_SOLVER:-gurobi_direct}"
+        read -r -a policies <<< "${SAFEOR_PLANNING_POLICIES:-rolling_lp rolling_milp qwen}"
+        if [[ "$solver" == gurobi* && " ${policies[*]} " =~ [[:space:]](rolling_lp|rolling_milp|oracle)[[:space:]] ]]; then
+            module load gurobi || echo "Gurobi module load failed. Solver errors will be recorded."
+        fi
+        planning_rc=0
+        if [[ " ${policies[*]} " == *" qwen "* ]] && ! start_qwen; then
+            echo "Qwen startup failed. Running the remaining planning policies."
+            stop_qwen
+            remaining=()
+            for policy in "${policies[@]}"; do
+                if [[ "$policy" != qwen ]]; then remaining+=("$policy"); fi
+            done
+            policies=("${remaining[@]}")
+            planning_rc=1
+        fi
+        if (( ${#policies[@]} )); then
+            "$SAFEOR_PYTHON" -m Benchmarks.run_planning_comparison "$@" \
+                --solver "$solver" --policies "${policies[@]}" --output "$out/comparison" || planning_rc=$?
+        fi
+        printf 'planning=%s\n' "$planning_rc" > "$out/status.txt"
+        exit "$planning_rc"
         ;;
     cuda) run_check cuda ;;
     omnisafe) run_check rl --train ;;

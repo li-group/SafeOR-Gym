@@ -14,7 +14,9 @@ import json
 import json, os
 from pathlib import Path
 from environments.penalties import (
+    ENERGY_ROUNDOFF_ATOL,
     penalty_threshold_from_config,
+    surplus_charge_from_config,
     threshold_violation,
     validate_penalty_threshold,
 )
@@ -79,6 +81,7 @@ class BatteryOperationEnv(gym.Env):
         "forecast_known_steps": int,
         "forecast_noise_std": float,
         "forecast_bias": float,
+        "surplus_charge": float,
 
     }
 
@@ -118,6 +121,15 @@ class BatteryOperationEnv(gym.Env):
                 self._config_document
             )
         self.penalty_threshold = validate_penalty_threshold(configured_threshold)
+        charge_config = (
+            self._config_document
+            if "surplus_charge" in self._config_document
+            else raw_cfg
+        )
+        self.surplus_charge = surplus_charge_from_config(charge_config)
+        self.last_surplus_charge = 0.0
+        self.unmet_demand = 0.0
+        self.backup_generation = 0.0
         for key, value in forecast_overrides.items():
             setattr(self, key, value)
 
@@ -504,6 +516,9 @@ class BatteryOperationEnv(gym.Env):
         self.cost = 0.0
         self.reward_ep = 0.0
         self.cost_ep = 0.0
+        self.unmet_demand = 0.0
+        self.backup_generation = 0.0
+        self.last_surplus_charge = 0.0
 
         # reinitialize dynamic variables
         self._initialize_state()
@@ -670,6 +685,8 @@ class BatteryOperationEnv(gym.Env):
         self.E = (self.CarryOverRate * self.E
                   + self.ChargeEfficiency * cn
                   - (1.0 / self.ChargeEfficiency) * pdn)
+        storage_boundary = np.clip(self.E, self.E_cap_min, self.E_cap_max)
+        self.E = np.where(np.abs(self.E - storage_boundary) <= ENERGY_ROUNDOFF_ATOL, storage_boundary, self.E)
 
         # 3. Enforce ℓₙ,t ≤ demand (and ≤ dmax_global via sanitize_action)
         dem = np.asarray(
@@ -700,13 +717,20 @@ class BatteryOperationEnv(gym.Env):
             dem - ln - gen_inj + cn - pdn + net_flow
         )
         self.slack = sn.copy()
+        surplus = np.maximum(
+            gen_inj + pdn + ln - dem - cn - net_flow,
+            0.0,
+        )
+        self.unmet_demand = float(np.sum(ln))
+        self.backup_generation = float(np.sum(sn))
+        self.last_surplus_charge = float(self.surplus_charge * np.sum(surplus))
 
         # 6. Net injection & power‐balance penalty:
         #    Pₙ,t = ∑_{g→n} p_g + sₙ − dₙ + ℓₙ − cₙ + pdₙ
         P = gen_inj + sn - dem + ln - cn + pdn
         Δ = P - net_flow
         balance_violation = threshold_violation(
-            np.abs(Δ), self.penalty_threshold
+            np.abs(Δ), max(self.penalty_threshold, ENERGY_ROUNDOFF_ATOL)
         )
         C_balance = self.PhiBalance * np.sum(balance_violation)
 
@@ -720,7 +744,7 @@ class BatteryOperationEnv(gym.Env):
         shed_cost  = self.Kls    * np.sum(ln)
 
         # Reward Πₜ = −(gen_cost + slack_cost + shed_cost) :contentReference[oaicite:10]{index=10}:contentReference[oaicite:11]{index=11}
-        reward = - (gen_cost + slack_cost + shed_cost)
+        reward = - (gen_cost + slack_cost + shed_cost + self.last_surplus_charge)
 
         # Update env-level reward now; the observation contribution to cost is
         # added after the next-period state has been built below.
@@ -768,6 +792,9 @@ class BatteryOperationEnv(gym.Env):
         info = {
             "raw_observation": self.raw_observation.copy(),
             "clipped_observation_preview": self.clipped_observation_preview.copy(),
+            "unmet_demand": self.unmet_demand,
+            "backup_generation": self.backup_generation,
+            "surplus_charge": self.last_surplus_charge,
         }
         return obs_tensor, reward_tensor, done_tensor, trunc_tensor, info
 

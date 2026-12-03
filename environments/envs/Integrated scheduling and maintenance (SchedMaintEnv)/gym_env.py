@@ -32,6 +32,7 @@ from environments.forecasting import ForecastConfig, ForecastModel
 from environments.exogenous import EpisodeExogenousData
 from environments.penalties import (
     penalty_threshold_from_config,
+    surplus_charge_from_config,
     threshold_violation,
     validate_penalty_threshold,
 )
@@ -173,6 +174,8 @@ class GASU(gym.Env):
         else:
             self.config_file = str(config_path)
             config_data = load_config(config_path)
+        self.surplus_charge = surplus_charge_from_config(config_data)
+        config_data.pop("surplus_charge", None)
         configured_threshold = penalty_threshold_from_config(config_data)
         if "penalty_threshold" in kwargs:
             configured_threshold = validate_penalty_threshold(kwargs["penalty_threshold"])
@@ -726,6 +729,7 @@ class GASU(gym.Env):
 
     def step(self, raw_action):
         truncated = False
+        demand_today = float(self._episode_demand_profile[self.current_day])
 
         if isinstance(raw_action, torch.Tensor):
             raw_action = raw_action.to(self._device)
@@ -742,6 +746,10 @@ class GASU(gym.Env):
         
         ## COST INCURRED AS PER THE PLANT CONFIGURATION and EXTERNAL PURCHASE
         real_cost = self.production_and_external_purchase_cost(action_dict)
+        transition_supply = sum(
+            float(action_dict["production_rate"][i]) * float(comp.capacity)
+            for i, comp in enumerate(self.compressors.values())
+        ) + float(action_dict["external_purchase"][0]) * self.max_purchase_quantity
 
         ## PENALTY 1: TO LEARN THE MAINTENANCE DURATION
         penalty_LMD = self.maintenance_duration_penalty(action_dict)
@@ -763,13 +771,17 @@ class GASU(gym.Env):
         cost = penalty_LMD + penalty_MTTF + penalty_maint + penalty_ramp + penalty_demand
         self.cost = cost
         
-        # Reward is negative of operational expense
-        self.reward_ep += -real_cost
-        reward = - real_cost
-        self.reward = reward
-        
         self.current_day += self.action_horizon      # 1 day
         self.sanitize_action(action_dict)            # To prevent state bound violations     
+        unmet_demand = max(demand_today - transition_supply, 0.0)
+        surplus_charge = float(self.surplus_charge) * max(
+            transition_supply - demand_today, 0.0
+        )
+        # Reward is negative operational expense, including excess-gas disposal.
+        reward = -real_cost - surplus_charge
+        self.reward_ep += reward
+        self.reward = reward
+
         self.update_information_state()
         self.update_compressor_physical_condition_state(action_dict)
 
@@ -778,7 +790,10 @@ class GASU(gym.Env):
 
         self.flatt_state = encode_observation_util(self.state, ["demand","electricity_price","TLCM","TSLM","CDM"])
         flatt_state_tensor = th.tensor(self.flatt_state, dtype = th.float32, device=self._device)
-        return flatt_state_tensor, th.tensor(reward-cost, dtype = th.float32, device=self._device), th.tensor(self.terminated, dtype = th.bool, device=self._device), th.tensor(self.truncated, dtype = th.bool, device=self._device), {}
+        return flatt_state_tensor, th.tensor(reward-cost, dtype = th.float32, device=self._device), th.tensor(self.terminated, dtype = th.bool, device=self._device), th.tensor(self.truncated, dtype = th.bool, device=self._device), {
+            "unmet_demand": float(unmet_demand),
+            "surplus_charge": float(surplus_charge),
+        }
 
     def _get_state(self, mode):
         if mode == 'dict':

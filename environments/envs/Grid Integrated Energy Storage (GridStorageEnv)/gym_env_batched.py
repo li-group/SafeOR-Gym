@@ -7,6 +7,7 @@ from typing import Any
 import torch
 
 from environments.batched_native import BatchedNativeEnv
+from environments.penalties import ENERGY_ROUNDOFF_ATOL
 
 
 class BatchedEnv(BatchedNativeEnv):
@@ -16,6 +17,7 @@ class BatchedEnv(BatchedNativeEnv):
 
     def _compile(self, native: Any) -> None:
         self.T = int(native.T)
+        self._surplus_charge_rate = float(native.surplus_charge)
         self.time_periods = int(native.time_periods)
         self.DemandForecastHorizon = int(native.DemandForecastHorizon)
         self.k = self.DemandForecastHorizon
@@ -168,6 +170,10 @@ class BatchedEnv(BatchedNativeEnv):
             + self._charge_efficiency * charge
             - (1.0 / self._charge_efficiency) * discharge
         )
+        storage_boundary = next_energy.clamp(min=self._energy_min, max=self._energy_max)
+        next_energy = torch.where(
+            (next_energy - storage_boundary).abs() <= ENERGY_ROUNDOFF_ATOL, storage_boundary, next_energy
+        )
 
         demand = self.current_external().index_select(
             1, self._demand_index
@@ -181,10 +187,15 @@ class BatchedEnv(BatchedNativeEnv):
         next_slack = (
             demand - served_shed - gen_injection + charge - discharge + net_flow
         ).clamp_min(0)
+        surplus = (
+            gen_injection + discharge + served_shed - demand - charge - net_flow
+        ).clamp_min(0)
+        surplus_charge = self._surplus_charge_rate * surplus.sum(dim=1)
         injection = (
             gen_injection + next_slack - demand + served_shed - charge + discharge
         )
-        balance_violation = self.threshold((injection - net_flow).abs())
+        imbalance = (injection - net_flow).abs()
+        balance_violation = self.threshold(torch.where(imbalance > ENERGY_ROUNDOFF_ATOL, imbalance, 0.0))
         balance_cost = self._phi_balance * balance_violation.sum(dim=1)
 
         gen_cost = torch.zeros(self.num_envs, device=self.device, dtype=self.dtype)
@@ -196,6 +207,7 @@ class BatchedEnv(BatchedNativeEnv):
             gen_cost
             + self._k_slack * next_slack.sum(dim=1)
             + self._k_shed * served_shed.sum(dim=1)
+            + surplus_charge
         )
 
         soc = next_energy / self._energy_max
@@ -225,6 +237,11 @@ class BatchedEnv(BatchedNativeEnv):
         self.theta = angles
         self.last_flow = flow
         self.slack = next_slack
+        self._record_operating_metrics(
+            unmet_demand=served_shed.sum(dim=1),
+            surplus_charge=surplus_charge,
+            backup_generation=next_slack.sum(dim=1),
+        )
         return reward, action_cost + balance_cost + observation_cost
 
     def observe(self) -> torch.Tensor:

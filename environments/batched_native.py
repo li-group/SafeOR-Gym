@@ -93,6 +93,11 @@ class BatchedNativeEnv:
         self.violation_count = torch.zeros(num_envs, device=self.device, dtype=torch.long)
         self._last_reward = torch.zeros(num_envs, device=self.device, dtype=dtype)
         self._last_cost = torch.zeros_like(self.cumulative_reward)
+        self._active_mask = torch.ones(num_envs, device=self.device, dtype=torch.bool)
+        self._operating_metrics = {
+            "unmet_demand": torch.zeros_like(self._last_cost),
+            "surplus_charge": torch.zeros_like(self._last_cost),
+        }
 
     def tensor(self, value: Any, dtype: torch.dtype | None = None) -> torch.Tensor:
         return torch.as_tensor(value, device=self.device, dtype=dtype or self.dtype)
@@ -228,6 +233,9 @@ class BatchedNativeEnv:
         for name in ("cumulative_reward", "cumulative_cost", "effective_cumulative_cost", "violation_count", "_last_reward", "_last_cost"):
             value = getattr(self, name)
             setattr(self, name, torch.where(selected, 0, value))
+        self._operating_metrics = {
+            name: torch.where(selected, 0, value) for name, value in self._operating_metrics.items()
+        }
         if seed is not None:
             self.seed = int(seed)
             # Regenerate seeded errors, retaining errors of unreset lanes.
@@ -276,9 +284,16 @@ class BatchedNativeEnv:
         term, trunc = self.terminal_flags()
         return self.observe(), self._last_reward, term, trunc, self._info()
 
+    def _record_operating_metrics(self, **metrics: torch.Tensor) -> None:
+        self._operating_metrics.update({
+            name: torch.where(self._active_mask, value.to(torch.float64), 0.0)
+            for name, value in metrics.items()
+        })
+
     def _info(self) -> dict[str, Any]:
         return {
             "cost": self._last_cost, "penalized_reward": self._last_reward - self._last_cost,
+            **self._operating_metrics,
             "diagnostics": {
                 "cumulative_reward": self.cumulative_reward,
                 "cumulative_cost": self.cumulative_cost,

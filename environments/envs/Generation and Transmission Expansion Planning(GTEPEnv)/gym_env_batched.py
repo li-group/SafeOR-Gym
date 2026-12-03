@@ -7,6 +7,7 @@ from typing import Any
 import torch
 
 from environments.batched_native import BatchedNativeEnv
+from environments.penalties import ENERGY_ROUNDOFF_ATOL
 
 
 class BatchedEnv(BatchedNativeEnv):
@@ -16,6 +17,7 @@ class BatchedEnv(BatchedNativeEnv):
 
     def _compile(self, native: Any) -> None:
         self.T = int(native.T)
+        self._surplus_charge_rate = float(native.surplus_charge)
         self.window_len = int(native.window_len)
         self.generators = tuple(native.generators)
         self.regions = tuple(native.regions)
@@ -121,6 +123,9 @@ class BatchedEnv(BatchedNativeEnv):
             1, self._demand_index
         )
         shortfall = (demand - availability).clamp_min(0)
+        shortfall = torch.where(shortfall > ENERGY_ROUNDOFF_ATOL, shortfall, 0.0)
+        surplus_capacity = (availability - demand).clamp_min(0)
+        surplus_charge = self._surplus_charge_rate * surplus_capacity.sum(dim=1)
         gated_shortfall = self.threshold(shortfall)
         demand_cost = (
             self._quadratic_penalty * gated_shortfall.square()
@@ -130,6 +135,12 @@ class BatchedEnv(BatchedNativeEnv):
         self.num_gen = next_num_gen
         self.num_tl = torch.where(
             built_now, torch.ones_like(self.num_tl), self.num_tl
+        )
+        reward -= surplus_charge
+        self._record_operating_metrics(
+            unmet_demand=shortfall.sum(dim=1),
+            surplus_charge=surplus_charge,
+            unused_available_capacity=surplus_capacity.sum(dim=1),
         )
         return reward, bound_cost + demand_cost
 

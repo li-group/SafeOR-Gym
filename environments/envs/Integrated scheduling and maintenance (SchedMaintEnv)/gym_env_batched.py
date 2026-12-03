@@ -38,6 +38,7 @@ class BatchedEnv(BatchedNativeEnv):
         )
         self._max_purchase_quantity = float(native.max_purchase_quantity)
         self._external_purchase_price = float(native.external_purchase_price)
+        self.surplus_charge = float(native.surplus_charge)
         self._penalty_maint_duration = float(native.Penalty_maint_duration)
         self._penalty_maint_failure = float(native.Penalty_maint_failure_time)
         self._penalty_early_maintenance = float(native.Penalty_early_maint)
@@ -154,6 +155,14 @@ class BatchedEnv(BatchedNativeEnv):
         maintenance = torch.where(continue_maintenance, 1.0, maintenance)
         production_rate = torch.where(continue_maintenance, 0.0, production_rate)
 
+        # Delivery, operating cost, and the native demand penalty all use the
+        # submitted rates before the sanitizer updates next-period health.
+        unmet_demand = (demand - total_supply).clamp_min(0.0)
+        surplus_charge = (
+            (total_supply - demand).clamp_min(0.0).to(torch.float64)
+            * float(self.surplus_charge)
+        )
+
         starting_maintenance = (maintenance == 1.0) & (self.CDM > 0.0)
         continuing_maintenance = (maintenance == 1.0) & (self.CDM == 0.0)
         next_tlcm = torch.where(
@@ -164,7 +173,12 @@ class BatchedEnv(BatchedNativeEnv):
         next_tslm = torch.where(maintenance == 1.0, 0.0, self.TSLM + 1.0)
         next_cdm = (next_tslm >= self._mntr).to(torch.float32)
         self.TLCM, self.TSLM, self.CDM = next_tlcm, next_tslm, next_cdm
-        return -operating_cost, cost
+        reward = -operating_cost - surplus_charge.to(torch.float32)
+        self._record_operating_metrics(
+            unmet_demand=unmet_demand,
+            surplus_charge=surplus_charge,
+        )
+        return reward, cost
 
     def observe(self) -> torch.Tensor:
         window = self.window()

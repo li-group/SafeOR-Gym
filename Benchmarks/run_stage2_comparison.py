@@ -50,15 +50,15 @@ def qwen_backend(model, seed, action_size):
     return call
 
 
-def make_qwen_policy(family, env, model, seed):
+def make_qwen_policy(family, env, model, seed, *, operating_charge=None):
     from algorithms.llm_agents.physical_unit import PhysicalUnitLLMPolicyAdapter
 
     from math import prod
 
     backend = qwen_backend(model, seed, prod(env.action_space.shape))
     return PhysicalUnitLLMPolicyAdapter(
-        env._safe_env, backend, family=family, report_rtn_feasibility=True,
-        ordered_response=True,
+        getattr(env, "_safe_env", env), backend, family=family, report_rtn_feasibility=True,
+        ordered_response=True, operating_charge=operating_charge, include_operating_rules=True,
     )
 
 

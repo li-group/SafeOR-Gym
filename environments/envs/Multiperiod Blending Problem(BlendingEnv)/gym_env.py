@@ -16,6 +16,7 @@ from environments.forecasting import ForecastConfig, ForecastModel
 from environments.exogenous import EpisodeExogenousData
 from environments.penalties import (
     penalty_threshold_from_config,
+    surplus_charge_from_config,
     threshold_violation,
     validate_penalty_threshold,
 )
@@ -208,6 +209,7 @@ class BlendEnv(gym.Env):
                 env_config = {"env_init_cfgs": {}}
         else:
             env_config = generated_env_config
+        self.surplus_charge = surplus_charge_from_config(env_config)
         configured_fields = env_config.get("env_init_cfgs", {})
         configured_benchmark = configured_fields.get("benchmark", {})
         self._configured_external_series_present = (
@@ -789,6 +791,7 @@ class BlendEnv(gym.Env):
                 self.state["demands_avail"][p][str(k)] = self.delta0[p][str(k + self.t)] if str(k + self.t) in self.delta0[p] else 0
     def step(self, action_scaled: th.Tensor):
         action_scaled = action_scaled.clip(-1,1)
+        current_period = self.t
         self.t += 1
         self.state["t"] = self.t
         self.pens_step = {k:0 for k in self.env_spec_log.keys()}
@@ -806,11 +809,29 @@ class BlendEnv(gym.Env):
         action,demand_bound_cost = self.compute_cost_demand_inv_bounds_sanitize_action(action)
         self.update_demand_inv(action)
         self.update_properties(action,prev_blend_invs,prev_properties)
+        unmet_demand = sum(
+            max(
+                self._availability_value("demand", p, current_period)
+                - float(action["delta"][p]),
+                0.0,
+            )
+            for p in self.demands
+        )
         sold_bought_reward = self.compute_reward_sold_bought(action)
         properties_cost = self.compute_cost_property(action, prev_properties)
         self.cost+=source_bound_cost+in_out_cost+blender_bound_cost+demand_bound_cost+properties_cost
         flow_reward = self.compute_reward_flowarc(action)
-        self.reward+=flow_reward+sold_bought_reward
+        surplus_charge = (
+            float(self.surplus_charge)
+            * (
+                sum(max(float(self.state["sources"][s]), 0.0) for s in self.sources)
+                + sum(max(float(self.state["blenders"][j]), 0.0) for j in self.blenders)
+                + sum(max(float(self.state["demands"][p]), 0.0) for p in self.demands)
+            )
+            if self.t == self.T
+            else 0.0
+        )
+        self.reward+=flow_reward+sold_bought_reward-surplus_charge
         self.cost_ep+=self.cost
         self.reward_ep+=self.reward
         self.update_avail_schedule()
@@ -821,7 +842,7 @@ class BlendEnv(gym.Env):
         for k in self.env_spec_log.keys():
             self.env_spec_log[k] += self.pens_step[k]
         return th.tensor(self.flatt_state).to(self._device), th.tensor(self.reward-self.cost).to(self._device), th.tensor(self.terminated).to(self._device), \
-                th.tensor(self.truncated).to(self._device), {"dict_state": self.state, "pen_tracker": self.pens_step, "terminated": self.terminated, "truncated": self.truncated}
+                th.tensor(self.truncated).to(self._device), {"dict_state": self.state, "pen_tracker": self.pens_step, "terminated": self.terminated, "truncated": self.truncated, "unmet_demand": float(unmet_demand), "surplus_charge": float(surplus_charge)}
     
     @property
     def max_episode_steps(self) -> int:

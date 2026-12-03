@@ -132,15 +132,29 @@ def build_optimization_model(env):
             for t in time_all
         )
 
+        maintenance_cost = float(getattr(env, "surplus_charge", 0.0)) * sum(
+            (
+                sum(model.num_gen[i, r, t] * env.gencap[i] for i in generators)
+                + (
+                    sum(model.pow_flow[l, t] for l in transmission_lines if r == trans_dict[l][1])
+                    - sum(model.pow_flow[l, t] for l in transmission_lines if r == trans_dict[l][0])
+                    if has_transmission else 0
+                )
+                - env.demand[r].get(str(t), 0)
+            )
+            for r in regions
+            for t in time_add
+        )
+
         if not has_transmission:
-            return gen_cost
+            return gen_cost - maintenance_cost
 
         trans_cost = -sum(
             model.bin_trans_add[l, t] * env.installcost["transmission"][l]
             for l in transmission_lines
             for t in time_add
         )
-        return gen_cost + trans_cost
+        return gen_cost + trans_cost - maintenance_cost
 
     model.obj = Objective(rule=objective_rule, sense=maximize)
     return model

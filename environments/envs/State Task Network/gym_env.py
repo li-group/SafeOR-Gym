@@ -808,6 +808,7 @@ class STNEnv(gym.Env):
 
         # Unmet demand = total demand - fulfilled amount
         unmet_demand = -current_demand - np.minimum(-current_demand, available_to_fulfill)
+        self._step_unmet_demand = float(np.maximum(unmet_demand, 0.0).sum())
         penalized_unmet_demand = threshold_violation(
             unmet_demand, self.penalty_threshold
         )
@@ -966,14 +967,14 @@ class STNEnv(gym.Env):
 
         return new_inventory
 
-    def _charge_terminal_disposal_cost(self) -> None:
+    def _charge_terminal_disposal_cost(self) -> float:
         """Deduct configured disposal costs for finished goods left at horizon."""
 
         if (
             self._terminal_disposal_charged
             or 'Rewards/disposal_cost' not in self.env_spec_log
         ):
-            return
+            return 0.0
 
         disposal_cost = terminal_product_disposal_cost(
             self.inventory,
@@ -985,6 +986,7 @@ class STNEnv(gym.Env):
         self.reward -= disposal_cost
         self.env_spec_log['Rewards/disposal_cost'] += disposal_cost
         self._terminal_disposal_charged = True
+        return disposal_cost
     
     def sanitize_action(self, raw_action: np.ndarray) -> np.ndarray:
         """
@@ -1179,8 +1181,7 @@ class STNEnv(gym.Env):
         self.cost += self._update_delivery_products(self.inventory, charged_violations)
         state = self._update_state()
         terminated = self.t >= self.T
-        if terminated:
-            self._charge_terminal_disposal_cost()
+        disposal_cost = self._charge_terminal_disposal_cost() if terminated else 0.0
         
         self.cost += self.sanitization_cost_weight * sanit_cost
         self.cost = self.cost_coefficient * self.cost
@@ -1190,7 +1191,7 @@ class STNEnv(gym.Env):
             torch.tensor(self.reward - self.cost, dtype=torch.float32, device=self.device),
             torch.tensor(terminated, dtype=torch.bool, device=self.device),
             torch.tensor(truncated, dtype=torch.bool, device=self.device),
-            {}
+            {"unmet_demand": self._step_unmet_demand, "surplus_charge": disposal_cost}
         )
 
     def render(self) -> Any:

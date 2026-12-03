@@ -423,12 +423,15 @@ class ProcessNetworkBatchedEnv(BatchedNativeEnv):
         self.pending_all = pending_after
         self.inventory = after_next
 
+        disposal_cost = torch.zeros_like(reward)
         if self._has_disposal_cost:
             terminal = self.time == self.horizon - 1
             on_hand = after_next.index_select(1, self._product_indices).clamp_min(0)
             pending = pending_after.index_select(2, self._product_indices).clamp_min(0).sum(dim=1)
             disposal_cost = ((on_hand + pending) * self._product_disposal_cost).sum(dim=1)
-            reward = reward - torch.where(terminal, disposal_cost, 0.0)
+            disposal_cost = torch.where(terminal, disposal_cost, 0.0)
+            reward = reward - disposal_cost
+        self._record_operating_metrics(unmet_demand=unmet.clamp_min(0).sum(dim=1), surplus_charge=disposal_cost)
         cost = self.cost_coefficient * (
             cost + self.sanitization_cost_weight * sanitization
         )

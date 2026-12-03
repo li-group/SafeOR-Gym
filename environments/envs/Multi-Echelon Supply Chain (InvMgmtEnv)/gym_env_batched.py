@@ -8,6 +8,7 @@ import numpy as np
 import torch
 
 from environments.batched_native import BatchedNativeEnv
+from environments.penalties import NETWORK_INVENTORY_ATOL
 
 
 class BatchedEnv(BatchedNativeEnv):
@@ -117,6 +118,7 @@ class BatchedEnv(BatchedNativeEnv):
         )
         self.penalty_factors = dict(native.penalty_factors)
         self.action_epsilon = float(native.eps)
+        self.surplus_charge = float(native.surplus_charge)
 
         initial_inventory = self.tensor(
             [native.I[0, index] for index in range(self.num_nodes)]
@@ -304,6 +306,13 @@ class BatchedEnv(BatchedNativeEnv):
                 available = available - orders[:, route_index]
             available_end[:, node_index] = available
 
+        numerical_shortage = (available_end < 0.0) & (
+            available_end >= -NETWORK_INVENTORY_ATOL
+        )
+        available_end = torch.where(
+            numerical_shortage, torch.zeros_like(available_end), available_end
+        )
+
         operating_pipeline = torch.zeros(
             (self.num_envs, self.num_routes), device=self.device, dtype=self.dtype
         )
@@ -327,6 +336,12 @@ class BatchedEnv(BatchedNativeEnv):
                 )
                 arrivals[:, destination_index] += quantity
         next_inventory = available_end + arrivals
+        numerical_shortage = (next_inventory < 0.0) & (
+            next_inventory >= -NETWORK_INVENTORY_ATOL
+        )
+        next_inventory = torch.where(
+            numerical_shortage, torch.zeros_like(next_inventory), next_inventory
+        )
 
         new_pipeline = torch.zeros_like(self.pipeline)
         for route_index, lead in enumerate(self._lead_times):
@@ -366,6 +381,15 @@ class BatchedEnv(BatchedNativeEnv):
             self.threshold(self.backlog) * self._backlog_penalty[None, :]
         ).sum(dim=1)
         backlog_charge = torch.where(issue >= 1, backlog_charge, 0)
+        newly_fulfilled = (sales - self.backlog).clamp_min(0)
+        unmet_demand = (demand - newly_fulfilled).clamp_min(0).sum(dim=1)
+        terminal = period >= self.horizon
+        terminal_stock = next_inventory.sum(dim=1) + new_pipeline.sum(dim=(1, 2))
+        surplus_charge = torch.where(
+            terminal,
+            terminal_stock * self.surplus_charge,
+            torch.zeros_like(terminal_stock),
+        )
         reward = (
             shipment_revenue
             + sales_revenue
@@ -373,6 +397,7 @@ class BatchedEnv(BatchedNativeEnv):
             - operating
             - holding
             - backlog_charge
+            - surplus_charge
         )
 
         next_forecast = self._public_demand_window(self._window_for_issue(period))
@@ -429,6 +454,10 @@ class BatchedEnv(BatchedNativeEnv):
         self.pipeline = new_pipeline
         self.sales = sales
         self.backlog = next_backlog
+        self._record_operating_metrics(
+            unmet_demand=unmet_demand,
+            surplus_charge=surplus_charge,
+        )
         cost = action_cost + observation_cost
         return reward, cost
 

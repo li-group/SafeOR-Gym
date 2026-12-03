@@ -290,6 +290,8 @@ def _supply_namespace(env: Any) -> SimpleNamespace:
     fields.update(
         t=time_index,
         T=min(native_horizon, time_index + horizon),
+        episode_horizon=native_horizon,
+        surplus_charge=float(getattr(env, "surplus_charge", 0.0)),
         I=inventory_history,
         Tt=pipeline_history,
         R=order_history,

@@ -57,7 +57,8 @@ def _payload(prompt):
     return json.loads(prompt.splitlines()[-1])
 
 
-@pytest.mark.parametrize("family", ("stn", "gtep", "unit_commitment", "blending", "gasu"))
+@pytest.mark.parametrize("family", ("asu", "blending", "gasu", "grid_storage", "gtep",
+                                    "rtn", "stn", "supply_chain", "unit_commitment"))
 def test_qwen_uses_exact_length_action_schema(family, monkeypatch):
     from Benchmarks import run_stage2_comparison
     from environments.seeded_env import make_seeded_gymnasium_env
@@ -76,7 +77,15 @@ def test_qwen_uses_exact_length_action_schema(family, monkeypatch):
                 "type": "array", "items": {"type": "number"},
                 "minItems": count, "maxItems": count,
             }
-            coordinates = _payload(body["messages"][0]["content"])["action_coordinates"]
+            payload = _payload(body["messages"][0]["content"])
+            rules = payload["operating_rules"]
+            assert rules["operating_constraints"] and rules["safety_penalties"]
+            assert rules["configured_parameters"]
+            if family == "gtep":
+                assert rules["configured_parameters"]["D"] == env._safe_env.legacy_env.D
+            if family == "gasu":
+                assert all("mttf" not in unit for unit in rules["configured_parameters"]["compressors"].values())
+            coordinates = payload["action_coordinates"]
             assert [item["index"] for item in coordinates] == list(range(count))
             values = [item["minimum"] for item in coordinates]
             return io.StringIO(json.dumps({"choices": [{"message": {

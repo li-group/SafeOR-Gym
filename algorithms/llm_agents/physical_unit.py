@@ -608,6 +608,8 @@ def build_physical_unit_policy_prompt(
     action_spec: Sequence[ActionCoordinate | Mapping[str, Any]],
     *,
     ordered_response: bool = False,
+    operating_charge: Mapping[str, Any] | None = None,
+    operating_rules: Mapping[str, Any] | None = None,
 ) -> str:
     """Build a single-issue prompt with named physical observations/actions."""
 
@@ -623,6 +625,10 @@ def build_physical_unit_policy_prompt(
             "inventory to meet demand before producing more."
         ),
     }
+    if operating_charge is not None:
+        payload["operating_charge"] = _json_value(operating_charge)
+    if operating_rules is not None:
+        payload["operating_rules"] = _json_value(operating_rules)
     rtn_rule = (
         "For each RTN task batch, physical value 0 means idle; an active task "
         "must use its configured active_minimum through maximum. Check the "
@@ -807,6 +813,8 @@ class PhysicalUnitLLMPolicyAdapter:
         observation_encoder: Optional[Callable[[Any], Any]] = None,
         report_rtn_feasibility: bool = False,
         ordered_response: bool = False,
+        operating_charge: Mapping[str, Any] | None = None,
+        include_operating_rules: bool = False,
     ) -> None:
         if not callable(backend):
             raise TypeError("an LLM backend callable must be supplied")
@@ -838,6 +846,8 @@ class PhysicalUnitLLMPolicyAdapter:
         self.observation_encoder = observation_encoder
         self.report_rtn_feasibility = bool(report_rtn_feasibility)
         self.ordered_response = ordered_response
+        self.operating_charge = operating_charge
+        self.include_operating_rules = include_operating_rules
         self.last_physical_action: Optional[dict[str, float]] = None
         self.last_feasibility_report: Optional[dict[str, Any]] = None
 
@@ -850,8 +860,15 @@ class PhysicalUnitLLMPolicyAdapter:
             named_observation = self.observation_encoder(observation)
         else:
             named_observation = _named_observation(self.env, self.family, observation)
+        operating_rules = None
+        if self.include_operating_rules:
+            from .operating_rules import public_operating_rules
+
+            operating_rules = public_operating_rules(self.env, self.family)
         return build_physical_unit_policy_prompt(
             self.family, named_observation, self.action_spec, ordered_response=self.ordered_response,
+            operating_charge=self.operating_charge,
+            operating_rules=operating_rules,
         )
 
     def act(self, observation: Any) -> np.ndarray:

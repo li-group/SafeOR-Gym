@@ -198,6 +198,7 @@ class BlendingMILPAgent(MILPOracleAgent):
             "time_index": start,
             "horizon": horizon,
             "uses_forecasts": False,
+            "surplus_charge": float(getattr(env, "surplus_charge", 0.0)),
             "sources": sources,
             "blenders": blenders,
             "demands": demands,
@@ -425,7 +426,15 @@ class BlendingMILPAgent(MILPOracleAgent):
                 + sum(m.df[a[0], a[1], k] for a in d_arcs for k in range(H))
             )
         )
-        m.obj = pyo.Objective(expr=reward, sense=pyo.maximize)
+        terminal_owned_inventory = (
+            sum(m.si[s, H] for s in sources)
+            + sum(m.bi[j, H] for j in blenders)
+            + sum(m.di[p, H] for p in demands)
+        )
+        m.obj = pyo.Objective(
+            expr=reward - float(data.get("surplus_charge", 0.0)) * terminal_owned_inventory,
+            sense=pyo.maximize,
+        )
         return m
 
     @staticmethod
@@ -450,6 +459,7 @@ class BlendingMILPAgent(MILPOracleAgent):
         di = dict(data["initial_inventory"]["demands"])
         quality = {j: dict(data["initial_properties"][j]) for j in blenders}
         reward = safety = 0.0
+        surplus_amount = 0.0
         eps = float(data["epsilon"])
         for action in plan:
             sf, bf, df, buy, sell = action["source"], action["blend"], action["demand"], action["buy"], action["sell"]
@@ -502,7 +512,27 @@ class BlendingMILPAgent(MILPOracleAgent):
             flows = [*sf.values(), *bf.values(), *df.values()]
             reward -= float(data["alpha"]) * sum(v > 0.0 for v in flows)
             reward -= float(data["beta"]) * sum(flows)
-        return reward, safety
+        surplus_amount = float(data.get("surplus_charge", 0.0)) * (
+            sum(max(si[s], 0.0) for s in sources)
+            + sum(max(bi[j], 0.0) for j in blenders)
+            + sum(max(di[p], 0.0) for p in demands)
+        )
+        return reward - surplus_amount, safety
+
+    @staticmethod
+    def _terminal_surplus_charge(data: dict[str, Any], model: pyo.ConcreteModel) -> float:
+        charge = float(data.get("surplus_charge", 0.0))
+        terminal = int(data["horizon"])
+        owned_inventory = sum(
+            float(pyo.value(model.si[s, terminal])) for s in data["sources"]
+        )
+        owned_inventory += sum(
+            float(pyo.value(model.bi[j, terminal])) for j in data["blenders"]
+        )
+        owned_inventory += sum(
+            float(pyo.value(model.di[p, terminal])) for p in data["demands"]
+        )
+        return charge * owned_inventory
 
     def solve(self) -> MILPOracleResult:
         snapshot, data = self._capture_snapshot()
@@ -516,6 +546,7 @@ class BlendingMILPAgent(MILPOracleAgent):
         value = objective_value(model)
         physical_plan = self._physical_actions(model, data)
         reward, safety = self._independently_score(data, physical_plan)
+        surplus_amount = self._terminal_surplus_charge(data, model)
         if safety > 1e-5:
             raise MILPOracleError(f"Blending solution violates zero safety budget: {safety}.")
         if not np.isclose(value, reward, rtol=1e-6, atol=2e-5):
@@ -557,6 +588,7 @@ class BlendingMILPAgent(MILPOracleAgent):
             metrics={
                 "periods_solved": H,
                 "predicted_reward": reward,
+                "predicted_surplus_charge": surplus_amount,
                 "predicted_cost": safety,
                 "predicted_safety_cost": safety,
                 "uses_forecasts": False,

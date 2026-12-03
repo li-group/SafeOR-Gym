@@ -160,6 +160,19 @@ def create_model(env):
                 m.w[tau, i] for tau in range(1, t)) <= 1 - m.u[t, i]
 
     model.uvw = pe.Constraint(model.T_set, model.generators, rule=uvw_rule)
+
+    def startup_link_rule(m, t, i):
+        return m.v[t, i] <= m.u[t, i]
+
+    def shutdown_link_rule(m, t, i):
+        return m.w[t, i] <= 1 - m.u[t, i]
+
+    model.startup_link = pe.Constraint(
+        model.T_set, model.generators, rule=startup_link_rule
+    )
+    model.shutdown_link = pe.Constraint(
+        model.T_set, model.generators, rule=shutdown_link_rule
+    )
     model.min_up = pe.Constraint(model.T_set, model.generators, rule=min_up_rule)
     model.min_down = pe.Constraint(model.T_set, model.generators, rule=min_down_rule)
 
@@ -222,7 +235,10 @@ def create_model(env):
 
     def total_cost_rule(m, t):
         return (m.total_cost[t] == m.production_cost[t] + m.startup_cost[t] + m.shutdown_cost[t] +
-                m.load_shedding_cost[t] + m.reserve_penalty_cost[t])
+                m.load_shedding_cost[t] + m.reserve_penalty_cost[t] +
+                float(getattr(env, "surplus_charge", 0.0)) * sum(
+                    m.s_neg[t, n] for n in m.buses
+                ))
 
     model.pc = pe.Constraint(model.T_set, rule=production_cost_rule)
     model.suc = pe.Constraint(model.T_set, rule=startup_cost_rule)
