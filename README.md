@@ -58,7 +58,7 @@ The table lists the OmniSafe CMDP IDs. Use the runners under `Benchmarks/` for m
 
 ## Running benchmarks
 
-Stage 1 includes 24- and 48-period Easy, Medium, and Hard cases in all nine environments. These cases use four-period lookahead with deterministic and stochastic forecast variants. Operating charges are enabled by default.
+The planning benchmark includes 24- and 48-period Easy, Medium, and Hard cases in all nine environments. These cases use four-period lookahead with deterministic and stochastic forecast variants. Operating charges are enabled by default.
 
 Run a small RTN planning comparison from the repository root with a working Gurobi installation and license.
 
