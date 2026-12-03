@@ -1,6 +1,6 @@
 # SafeOR-Gym: A Benchmark Suite for Safe Reinforcement Learning Algorithms on Practical Operations Research Problems
 
-SafeOR-Gym benchmarks sequential decisions in nine operations research environments. Each environment reports operating reward and safety cost separately. Seeded scenarios support matched comparisons between rolling solvers, trained reinforcement learning policies, and a direct Qwen policy.
+SafeOR-Gym is a benchmark for sequential decisions in nine operations research environments. Each environment reports operating reward and safety cost separately. Seeded scenarios let users evaluate policies under matched conditions.
 
 ## Installation
 
@@ -68,7 +68,7 @@ python -m Benchmarks.run_planning_comparison --families rtn --horizon 24 \
   --output output/test_results/rtn-planning
 ```
 
-See [BENCHMARKING.md](BENCHMARKING.md) for batched CPU and CUDA execution, the complete planning panel, RL training, Qwen inference, and cluster jobs. The [Stage 1 manifest](Benchmarks/STAGE1_MANIFEST.md) lists the published scenarios and results. [SEEDS.md](SEEDS.md) documents how to replay and vary matched scenarios.
+See [BENCHMARKING.md](BENCHMARKING.md) for batched CPU and CUDA execution, planning configurations, RL training, Qwen inference, and cluster jobs. [SEEDS.md](SEEDS.md) documents how to replay and vary matched scenarios.
 
 ## Cite us
 <a name="citation"></a>

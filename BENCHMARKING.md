@@ -437,7 +437,7 @@ Stage 1 establishes a reproducible evaluation pipeline and matched baselines
 for the selected scenarios. The published Qwen panel uses episode index 0
 per scenario and forecast mode. Its comparisons quantify behavior on that
 panel. Estimating robustness across world seeds requires additional
-replication. The tool-enabled planning harness belongs to Stage 2.
+replication.
 
 See the [Stage 1 benchmark manifest](Benchmarks/STAGE1_MANIFEST.md) for the
 audited job IDs, policy coverage, seeds, and matched evidence.
@@ -862,10 +862,7 @@ report that fact rather than declaring success. Do not select checkpoints,
 prompts, tools, budgets or hyperparameters using test results. Test policies
 and running normalization statistics are frozen.
 
-LLMs are **evaluation-only for the present scope**. The existing tool-using
-adapter does not fine-tune weights. Prompt/tool selection uses validation
-tasks. A later fine-tuning track must have its own training data, independent
-trained model runs, checkpoints, leakage audit and frozen held-out evaluation.
+The Qwen baseline uses frozen weights. Choose prompts on validation tasks.
 LLM repeated decoding trials, RL training seeds and environment scenario seeds
 are distinct axes; a deterministic greedy policy does not acquire training
 uncertainty merely by assigning it several seed labels.
